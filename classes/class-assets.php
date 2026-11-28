@@ -53,6 +53,7 @@ class GhostKit_Assets {
 	 */
 	public function __construct() {
 		add_action( 'init', array( $this, 'register_scripts' ) );
+		add_filter( 'block_editor_settings_all', array( $this, 'reuse_post_editor_catalogs' ), 10, 2 );
 		add_filter( 'render_block', array( $this, 'render_block_enqueue_assets' ), 9, 2 );
 		add_action( 'plugins_loaded', array( $this, 'enqueue_scripts_action' ), 11 );
 		add_action( 'ghostkit_parse_blocks', array( $this, 'maybe_enqueue_blocks_assets' ), 11, 2 );
@@ -63,6 +64,68 @@ class GhostKit_Assets {
 		// enqueue runtime.
 		add_action( 'enqueue_block_editor_assets', 'GhostKit_Assets::enqueue_runtime', 11 );
 		add_action( 'wp_enqueue_scripts', 'GhostKit_Assets::enqueue_runtime', 8 );
+	}
+
+	/**
+	 * Reuse the editor's serialized catalogs in the post editor canvas.
+	 *
+	 * @param array                   $settings Block editor settings.
+	 * @param WP_Block_Editor_Context $context Block editor context.
+	 * @return array Block editor settings.
+	 */
+	public function reuse_post_editor_catalogs( $settings, $context ) {
+		$scripts = $settings['__unstableResolvedAssets']['scripts'] ?? false;
+
+		if ( 'core/edit-post' !== $context->name || ! is_string( $scripts ) || wp_script_is( 'ghostkit-helper', 'done' ) ) {
+			return $settings;
+		}
+
+		$data   = wp_scripts()->get_data( 'ghostkit-helper', 'data' );
+		$prefix = 'var ghostkitVariables = ';
+
+		if ( ! is_string( $data ) || ! str_starts_with( $data, $prefix ) || ! str_ends_with( $data, ';' ) || 1 !== substr_count( $scripts, $data ) ) {
+			return $settings;
+		}
+
+		$catalogs = json_decode( substr( $data, strlen( $prefix ), -1 ) );
+
+		if ( ! is_object( $catalogs ) || ! property_exists( $catalogs, 'fonts' ) || ! property_exists( $catalogs, 'shapes' ) ) {
+			return $settings;
+		}
+
+		$catalogs->fonts  = array();
+		$catalogs->shapes = array();
+
+		$reduced = wp_json_encode( $catalogs, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES );
+
+		if ( false === $reduced || ! wp_add_inline_script(
+			'ghostkit-helper',
+			'window.ghostkitEditorCatalogs = JSON.stringify({fonts: ghostkitVariables.fonts, shapes: ghostkitVariables.shapes});',
+			'before'
+		) ) {
+			return $settings;
+		}
+
+		wp_enqueue_script( 'ghostkit-helper' );
+
+		$copy = <<<'JS'
+(function () {
+	var snapshot = window.parent.ghostkitEditorCatalogs;
+	if (typeof snapshot === 'string') {
+		var catalogs = JSON.parse(snapshot);
+		ghostkitVariables.fonts = catalogs.fonts;
+		ghostkitVariables.shapes = catalogs.shapes;
+	}
+})();
+JS;
+
+		$settings['__unstableResolvedAssets']['scripts'] = str_replace(
+			$data,
+			$prefix . $reduced . ";\n" . $copy,
+			$scripts
+		);
+
+		return $settings;
 	}
 
 	/**
