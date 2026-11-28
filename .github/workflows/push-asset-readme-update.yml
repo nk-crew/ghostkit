@@ -7,7 +7,11 @@ on:
       - master
 
 jobs:
+  changelog:
+    uses: ./.github/workflows/changelog.yml
+
   trunk:
+    needs: changelog
     name: Push to trunk
     runs-on: ubuntu-latest
     steps:
