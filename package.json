@@ -53,7 +53,7 @@
 		"del": "^6.1.1",
 		"filemanager-webpack-plugin": "^8.0.0",
 		"filenamify": "^4.2.0",
-		"glob": "^10.3.10",
+		"glob": "^14.0.6",
 		"gulp": "^5.0.1",
 		"gulp-change-file-content": "^1.0.1",
 		"gulp-zip": "^5.1.0",
@@ -110,6 +110,21 @@
 		},
 		"nomnom": {
 			"underscore": "^1.13.8"
+		},
+		"@wp-playground/storage": {
+			"isomorphic-git": "1.38.6"
+		},
+		"@wp-playground/cli": {
+			"express": "4.22.3"
+		},
+		"@wordpress/scripts": {
+			"markdownlint-cli": "0.50.1"
+		},
+		"micromark-extension-math": {
+			"katex": "0.18.2"
+		},
+		"@wordpress/env": {
+			"rimraf": "6.1.4"
 		}
 	}
 }
