@@ -633,3 +633,42 @@ test.describe('Font Library typography', () => {
 		});
 	}
 });
+
+test('reuses full independent catalogs in the post editor canvas', async ({
+	admin,
+	page,
+}) => {
+	await admin.createNewPost();
+	await page.waitForFunction(() => {
+		const canvas = document.querySelector('iframe[name="editor-canvas"]');
+		return !!canvas?.contentWindow?.GHOSTKIT?.fonts;
+	});
+
+	const state = await page.evaluate(() => {
+		const canvas = document.querySelector('iframe[name="editor-canvas"]');
+		const parent = window.GHOSTKIT;
+		const child = canvas.contentWindow.GHOSTKIT;
+		const { scripts } = window.wp.data
+			.select('core/block-editor')
+			.getSettings().__unstableResolvedAssets;
+
+		const sameCatalog = (name) =>
+			Object.keys(parent[name]).length > 0 &&
+			JSON.stringify(parent[name]) === JSON.stringify(child[name]) &&
+			parent[name] !== child[name];
+
+		return {
+			fonts: sameCatalog('fonts'),
+			shapes: sameCatalog('shapes'),
+			reusesSnapshot: scripts.includes(
+				'window.parent.ghostkitEditorCatalogs'
+			),
+		};
+	});
+
+	expect(state).toEqual({
+		fonts: true,
+		shapes: true,
+		reusesSnapshot: true,
+	});
+});
