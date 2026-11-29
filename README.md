@@ -91,3 +91,7 @@ side; `npm run env:ports` prints where the current checkout is served.
 ## License
 
 This project is licensed under the GPL-2.0-or-later License - see the [LICENSE](LICENSE.txt) file for details.
+
+## Changelog notes
+
+See [Changelog notes](.changeset/README.md) for adding and previewing notes for future releases.
