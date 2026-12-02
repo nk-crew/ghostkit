@@ -11,6 +11,116 @@
 class AssetsDetectorRegistryTest extends WP_UnitTestCase {
 
 	/**
+	 * Classic eager loading skips Ghost Kit styles until a block renders.
+	 */
+	public function test_classic_eager_loading_only_enqueues_used_ghostkit_styles() {
+		$registry       = WP_Block_Type_Registry::get_instance();
+		$previous_theme = get_stylesheet();
+		$original_types = array();
+		$styles         = wp_styles();
+		$scripts        = wp_scripts();
+		$assets_class   = new ReflectionClass( 'GhostKit_Assets' );
+		$asset_state    = $assets_class->getStaticProperties();
+
+		foreach ( $registry->get_all_registered() as $name => $block_type ) {
+			if ( str_starts_with( $name, 'ghostkit/' ) ) {
+				$original_types[ $name ] = clone $block_type;
+			}
+		}
+
+		switch_theme( 'empty-theme-php' );
+		$page = self::factory()->post->create(
+			array(
+				'post_type'    => 'page',
+				'post_content' => '<!-- wp:paragraph --><p>Plain page</p><!-- /wp:paragraph -->',
+			)
+		);
+		$this->go_to( get_permalink( $page ) );
+		$GLOBALS['wp_styles']         = clone $styles;
+		$GLOBALS['wp_styles']->queue  = array();
+		$GLOBALS['wp_scripts']         = clone $scripts;
+		$GLOBALS['wp_scripts']->queue = array();
+
+		add_filter( 'should_load_separate_core_block_assets', '__return_false', PHP_INT_MAX );
+		add_filter( 'should_load_block_assets_on_demand', '__return_false', PHP_INT_MAX );
+		wp_register_style( 'ghostkit-test-unrelated-style', false );
+		register_block_type( 'test/other', array( 'style_handles' => array( 'ghostkit-test-unrelated-style' ) ) );
+		$enqueue_theme_style = static function () {
+			wp_enqueue_style( 'test-theme-override', get_stylesheet_uri() );
+		};
+		add_action( 'wp_enqueue_scripts', $enqueue_theme_style );
+		$render_footer_block = static function () {
+			echo do_blocks( '<!-- wp:ghostkit/alert --><div class="ghostkit-alert">Alert</div><!-- /wp:ghostkit/alert -->' );
+		};
+		add_action( 'wp_footer', $render_footer_block, 21 );
+
+		$buffer_level = ob_get_level();
+		ob_start();
+
+		try {
+			$this->assertFalse( wp_is_block_theme() );
+			$template = get_index_template();
+
+			add_filter( 'wp_should_output_buffer_template_for_enhancement', '__return_false' );
+			apply_filters( 'template_include', $template );
+			remove_filter( 'wp_should_output_buffer_template_for_enhancement', '__return_false' );
+
+			$this->assertSame( $buffer_level + 1, ob_get_level() );
+
+			apply_filters( 'template_include', $template );
+			ob_start();
+			echo '<html><head>';
+			wp_head();
+			echo '</head>';
+			$head = ob_get_clean();
+
+			$this->assertStringStartsWith( '<html><head>', $head );
+			echo $head;
+
+			$this->assertFalse( wp_style_is( 'ghostkit-block-carousel', 'enqueued' ) );
+			$this->assertFalse( wp_script_is( 'ghostkit-swiper', 'enqueued' ) );
+			$this->assertTrue( wp_style_is( 'ghostkit-test-unrelated-style', 'enqueued' ) );
+
+			do_blocks( '<!-- wp:ghostkit/carousel --><div class="ghostkit-carousel">Carousel</div><!-- /wp:ghostkit/carousel -->' );
+
+			$this->assertTrue( wp_style_is( 'ghostkit-block-carousel', 'enqueued' ) );
+			$this->assertTrue( wp_script_is( 'ghostkit-swiper', 'enqueued' ) );
+			$this->assertFalse( wp_style_is( 'ghostkit-block-alert', 'enqueued' ) );
+			wp_footer();
+			while ( ob_get_level() > $buffer_level + 1 ) {
+				ob_end_flush();
+			}
+			$html = ob_get_clean();
+
+			$this->assertStringContainsString( 'test-theme-override-css', $html );
+			foreach ( array( 'ghostkit-block-carousel-css', 'ghostkit-block-alert-css' ) as $id ) {
+				$this->assertSame( 1, substr_count( $html, $id ) );
+				$this->assertLessThan( strpos( $html, 'test-theme-override-css' ), strpos( $html, $id ) );
+			}
+		} finally {
+			while ( ob_get_level() > $buffer_level ) {
+				ob_end_clean();
+			}
+			foreach ( $original_types as $name => $original ) {
+				$block_type                     = $registry->get_registered( $name );
+				$block_type->style_handles      = $original->style_handles;
+				$block_type->view_style_handles = $original->view_style_handles;
+			}
+			unregister_block_type( 'test/other' );
+			remove_action( 'wp_enqueue_scripts', $enqueue_theme_style );
+			remove_action( 'wp_footer', $render_footer_block, 21 );
+			$GLOBALS['wp_styles']  = $styles;
+			$GLOBALS['wp_scripts'] = $scripts;
+			foreach ( $asset_state as $property => $value ) {
+				$assets_class->setStaticPropertyValue( $property, $value );
+			}
+			remove_filter( 'should_load_block_assets_on_demand', '__return_false', PHP_INT_MAX );
+			remove_filter( 'should_load_separate_core_block_assets', '__return_false', PHP_INT_MAX );
+			switch_theme( $previous_theme );
+		}
+	}
+
+	/**
 	 * Alert block should expose block stylesheet and script handles from registry.
 	 */
 	public function test_alert_block_registry_handles() {
