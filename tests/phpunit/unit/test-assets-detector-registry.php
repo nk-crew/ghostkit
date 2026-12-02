@@ -34,19 +34,30 @@ class AssetsDetectorRegistryTest extends WP_UnitTestCase {
 			)
 		);
 		$this->go_to( get_permalink( $page ) );
-		$GLOBALS['wp_styles']        = clone $styles;
-		$GLOBALS['wp_styles']->queue = array();
-		$GLOBALS['wp_scripts']        = clone $scripts;
+		$GLOBALS['wp_styles']         = clone $styles;
+		$GLOBALS['wp_styles']->queue  = array();
+		$GLOBALS['wp_scripts']         = clone $scripts;
 		$GLOBALS['wp_scripts']->queue = array();
 
 		add_filter( 'should_load_separate_core_block_assets', '__return_false', PHP_INT_MAX );
 		add_filter( 'should_load_block_assets_on_demand', '__return_false', PHP_INT_MAX );
 		wp_register_style( 'ghostkit-test-unrelated-style', false );
 		register_block_type( 'test/other', array( 'style_handles' => array( 'ghostkit-test-unrelated-style' ) ) );
+		$enqueue_theme_style = static function () {
+			wp_enqueue_style( 'test-theme-override', get_stylesheet_uri() );
+		};
+		add_action( 'wp_enqueue_scripts', $enqueue_theme_style );
+		$render_footer_block = static function () {
+			echo do_blocks( '<!-- wp:ghostkit/alert --><div class="ghostkit-alert">Alert</div><!-- /wp:ghostkit/alert -->' );
+		};
+		add_action( 'wp_footer', $render_footer_block, 21 );
+
+		$buffer_level = ob_get_level();
+		ob_start();
 
 		try {
 			$this->assertFalse( wp_is_block_theme() );
-			do_action( 'enqueue_block_assets' );
+			wp_head();
 
 			$this->assertFalse( wp_style_is( 'ghostkit-block-carousel', 'enqueued' ) );
 			$this->assertFalse( wp_script_is( 'ghostkit-swiper', 'enqueued' ) );
@@ -57,13 +68,29 @@ class AssetsDetectorRegistryTest extends WP_UnitTestCase {
 			$this->assertTrue( wp_style_is( 'ghostkit-block-carousel', 'enqueued' ) );
 			$this->assertTrue( wp_script_is( 'ghostkit-swiper', 'enqueued' ) );
 			$this->assertFalse( wp_style_is( 'ghostkit-block-alert', 'enqueued' ) );
+			wp_footer();
+			while ( ob_get_level() > $buffer_level + 1 ) {
+				ob_end_flush();
+			}
+			$html = ob_get_clean();
+
+			$this->assertStringContainsString( 'test-theme-override-css', $html );
+			foreach ( array( 'ghostkit-block-carousel-css', 'ghostkit-block-alert-css' ) as $id ) {
+				$this->assertSame( 1, substr_count( $html, $id ) );
+				$this->assertLessThan( strpos( $html, 'test-theme-override-css' ), strpos( $html, $id ) );
+			}
 		} finally {
+			while ( ob_get_level() > $buffer_level ) {
+				ob_end_clean();
+			}
 			foreach ( $original_types as $name => $original ) {
 				$block_type                     = $registry->get_registered( $name );
 				$block_type->style_handles      = $original->style_handles;
 				$block_type->view_style_handles = $original->view_style_handles;
 			}
 			unregister_block_type( 'test/other' );
+			remove_action( 'wp_enqueue_scripts', $enqueue_theme_style );
+			remove_action( 'wp_footer', $render_footer_block, 21 );
 			$GLOBALS['wp_styles']  = $styles;
 			$GLOBALS['wp_scripts'] = $scripts;
 			remove_filter( 'should_load_block_assets_on_demand', '__return_false', PHP_INT_MAX );
