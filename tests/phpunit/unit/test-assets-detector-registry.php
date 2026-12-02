@@ -59,7 +59,23 @@ class AssetsDetectorRegistryTest extends WP_UnitTestCase {
 
 		try {
 			$this->assertFalse( wp_is_block_theme() );
+			$template = get_index_template();
+
+			add_filter( 'wp_should_output_buffer_template_for_enhancement', '__return_false' );
+			apply_filters( 'template_include', $template );
+			remove_filter( 'wp_should_output_buffer_template_for_enhancement', '__return_false' );
+
+			$this->assertSame( $buffer_level + 1, ob_get_level() );
+
+			apply_filters( 'template_include', $template );
+			ob_start();
+			echo '<html><head>';
 			wp_head();
+			echo '</head>';
+			$head = ob_get_clean();
+
+			$this->assertStringStartsWith( '<html><head>', $head );
+			echo $head;
 
 			$this->assertFalse( wp_style_is( 'ghostkit-block-carousel', 'enqueued' ) );
 			$this->assertFalse( wp_script_is( 'ghostkit-swiper', 'enqueued' ) );
