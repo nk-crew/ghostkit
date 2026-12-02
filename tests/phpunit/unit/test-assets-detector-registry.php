@@ -11,6 +11,68 @@
 class AssetsDetectorRegistryTest extends WP_UnitTestCase {
 
 	/**
+	 * Classic eager loading skips Ghost Kit styles until a block renders.
+	 */
+	public function test_classic_eager_loading_only_enqueues_used_ghostkit_styles() {
+		$registry       = WP_Block_Type_Registry::get_instance();
+		$previous_theme = get_stylesheet();
+		$original_types = array();
+		$styles         = wp_styles();
+		$scripts        = wp_scripts();
+
+		foreach ( $registry->get_all_registered() as $name => $block_type ) {
+			if ( str_starts_with( $name, 'ghostkit/' ) ) {
+				$original_types[ $name ] = clone $block_type;
+			}
+		}
+
+		switch_theme( 'empty-theme-php' );
+		$page = self::factory()->post->create(
+			array(
+				'post_type'    => 'page',
+				'post_content' => '<!-- wp:paragraph --><p>Plain page</p><!-- /wp:paragraph -->',
+			)
+		);
+		$this->go_to( get_permalink( $page ) );
+		$GLOBALS['wp_styles']        = clone $styles;
+		$GLOBALS['wp_styles']->queue = array();
+		$GLOBALS['wp_scripts']        = clone $scripts;
+		$GLOBALS['wp_scripts']->queue = array();
+
+		add_filter( 'should_load_separate_core_block_assets', '__return_false', PHP_INT_MAX );
+		add_filter( 'should_load_block_assets_on_demand', '__return_false', PHP_INT_MAX );
+		wp_register_style( 'ghostkit-test-unrelated-style', false );
+		register_block_type( 'test/other', array( 'style_handles' => array( 'ghostkit-test-unrelated-style' ) ) );
+
+		try {
+			$this->assertFalse( wp_is_block_theme() );
+			do_action( 'enqueue_block_assets' );
+
+			$this->assertFalse( wp_style_is( 'ghostkit-block-carousel', 'enqueued' ) );
+			$this->assertFalse( wp_script_is( 'ghostkit-swiper', 'enqueued' ) );
+			$this->assertTrue( wp_style_is( 'ghostkit-test-unrelated-style', 'enqueued' ) );
+
+			do_blocks( '<!-- wp:ghostkit/carousel --><div class="ghostkit-carousel">Carousel</div><!-- /wp:ghostkit/carousel -->' );
+
+			$this->assertTrue( wp_style_is( 'ghostkit-block-carousel', 'enqueued' ) );
+			$this->assertTrue( wp_script_is( 'ghostkit-swiper', 'enqueued' ) );
+			$this->assertFalse( wp_style_is( 'ghostkit-block-alert', 'enqueued' ) );
+		} finally {
+			foreach ( $original_types as $name => $original ) {
+				$block_type                     = $registry->get_registered( $name );
+				$block_type->style_handles      = $original->style_handles;
+				$block_type->view_style_handles = $original->view_style_handles;
+			}
+			unregister_block_type( 'test/other' );
+			$GLOBALS['wp_styles']  = $styles;
+			$GLOBALS['wp_scripts'] = $scripts;
+			remove_filter( 'should_load_block_assets_on_demand', '__return_false', PHP_INT_MAX );
+			remove_filter( 'should_load_separate_core_block_assets', '__return_false', PHP_INT_MAX );
+			switch_theme( $previous_theme );
+		}
+	}
+
+	/**
 	 * Alert block should expose block stylesheet and script handles from registry.
 	 */
 	public function test_alert_block_registry_handles() {
