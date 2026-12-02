@@ -19,6 +19,8 @@ class AssetsDetectorRegistryTest extends WP_UnitTestCase {
 		$original_types = array();
 		$styles         = wp_styles();
 		$scripts        = wp_scripts();
+		$assets_class   = new ReflectionClass( 'GhostKit_Assets' );
+		$asset_state    = $assets_class->getStaticProperties();
 
 		foreach ( $registry->get_all_registered() as $name => $block_type ) {
 			if ( str_starts_with( $name, 'ghostkit/' ) ) {
@@ -93,6 +95,9 @@ class AssetsDetectorRegistryTest extends WP_UnitTestCase {
 			remove_action( 'wp_footer', $render_footer_block, 21 );
 			$GLOBALS['wp_styles']  = $styles;
 			$GLOBALS['wp_scripts'] = $scripts;
+			foreach ( $asset_state as $property => $value ) {
+				$assets_class->setStaticPropertyValue( $property, $value );
+			}
 			remove_filter( 'should_load_block_assets_on_demand', '__return_false', PHP_INT_MAX );
 			remove_filter( 'should_load_separate_core_block_assets', '__return_false', PHP_INT_MAX );
 			switch_theme( $previous_theme );
