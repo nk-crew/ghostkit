@@ -53,6 +53,7 @@ class GhostKit_Assets {
 	 */
 	public function __construct() {
 		add_action( 'init', array( $this, 'register_scripts' ) );
+		add_action( 'enqueue_block_assets', array( $this, 'defer_classic_block_styles' ), 9 );
 		add_filter( 'block_editor_settings_all', array( $this, 'reuse_post_editor_catalogs' ), 10, 2 );
 		add_filter( 'render_block', array( $this, 'render_block_enqueue_assets' ), 9, 2 );
 		add_action( 'plugins_loaded', array( $this, 'enqueue_scripts_action' ), 11 );
@@ -64,6 +65,33 @@ class GhostKit_Assets {
 		// enqueue runtime.
 		add_action( 'enqueue_block_editor_assets', 'GhostKit_Assets::enqueue_runtime', 11 );
 		add_action( 'wp_enqueue_scripts', 'GhostKit_Assets::enqueue_runtime', 8 );
+	}
+
+	/**
+	 * Keep Ghost Kit styles out of the classic frontend's eager block style pass.
+	 */
+	public function defer_classic_block_styles() {
+		if ( is_admin() || wp_is_block_theme() ) {
+			return;
+		}
+
+		$on_demand = function_exists( 'wp_should_load_block_assets_on_demand' )
+			? wp_should_load_block_assets_on_demand()
+			: wp_should_load_separate_core_block_assets();
+
+		if ( $on_demand ) {
+			return;
+		}
+
+		foreach ( WP_Block_Type_Registry::get_instance()->get_all_registered() as $name => $block_type ) {
+			if ( ! str_starts_with( $name, 'ghostkit/' ) || empty( $block_type->style_handles ) ) {
+				continue;
+			}
+
+			// Core eagerly queues style_handles, and queues view_style_handles only when the block renders.
+			$block_type->view_style_handles = array_values( array_unique( array_merge( $block_type->style_handles, $block_type->view_style_handles ) ) );
+			$block_type->style_handles      = array();
+		}
 	}
 
 	/**
