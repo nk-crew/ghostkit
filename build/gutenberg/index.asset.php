@@ -21,5 +21,5 @@
 		'wp-rich-text',
 		'wp-token-list'
 	),
-	'version' => '968387670c233cfbf50c'
+	'version' => '5e9aa28ff252e35cdf40'
 );

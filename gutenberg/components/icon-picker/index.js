@@ -186,7 +186,6 @@ function IconPickerContent({ value, onChange, storeMarkup }) {
 
 	const decodedValue = maybeDecode(value);
 
-	// The packs list is printed with the page, so the filter shows before the icons load.
 	const packOptions = useMemo(() => {
 		const result = [];
 

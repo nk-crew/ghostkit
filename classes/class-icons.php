@@ -58,8 +58,6 @@ class GhostKit_Icons_List {
     /**
      * SVG for the registry, styled by the core Icon block instead of Ghost Kit.
      *
-     * Core sets `fill: currentColor` on the root SVG, so the root fill moves to each shape.
-     *
      * @param string $svg Ghost Kit icon SVG.
      * @return string
      */
@@ -71,15 +69,35 @@ class GhostKit_Icons_List {
         }
 
         $processor->remove_attribute( 'class' );
+        self::push_fill_to_shapes( $processor, null );
+
+        return $processor->get_updated_html();
+    }
+
+    /**
+     * Give every shape without a fill the fill of the root SVG.
+     *
+     * Editor buttons and the core Icon block style the root SVG, so its fill only holds on the shapes.
+     *
+     * @param WP_HTML_Tag_Processor $processor Processor at the root SVG.
+     * @param string|null           $fallback  Fill for a root without one, null to leave the shapes.
+     */
+    private static function push_fill_to_shapes( $processor, $fallback ) {
         $fill = $processor->get_attribute( 'fill' );
 
-        while ( is_string( $fill ) && $processor->next_tag() ) {
+        if ( ! is_string( $fill ) && preg_match( '/(?:^|;)\s*fill\s*:\s*([^;]+)/i', (string) $processor->get_attribute( 'style' ), $matches ) ) {
+            $fill = trim( $matches[1] );
+        }
+
+        if ( ! is_string( $fill ) ) {
+            $fill = $fallback;
+        }
+
+        while ( null !== $fill && $processor->next_tag() ) {
             if ( null === $processor->get_attribute( 'fill' ) ) {
                 $processor->set_attribute( 'fill', $fill );
             }
         }
-
-        return $processor->get_updated_html();
     }
 
     /**
@@ -138,13 +156,7 @@ class GhostKit_Icons_List {
         }
 
         // Like the core Icon block, a root without fill paints its shapes with the text color.
-        $fill = $processor->get_attribute( 'fill' ) ?? 'currentColor';
-
-        while ( $processor->next_tag() ) {
-            if ( null === $processor->get_attribute( 'fill' ) ) {
-                $processor->set_attribute( 'fill', $fill );
-            }
-        }
+        self::push_fill_to_shapes( $processor, 'currentColor' );
 
         return $processor->get_updated_html();
     }

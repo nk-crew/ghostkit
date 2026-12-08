@@ -32,7 +32,12 @@ export function prepareRegistrySvg(content) {
 	svg.classList.add('ghostkit-svg-icon');
 
 	// Editor buttons set `fill` on the root SVG, so shapes carry their own.
-	const fill = svg.getAttribute('fill') || 'currentColor';
+	const fill =
+		svg.getAttribute('fill') ||
+		/(?:^|;)\s*fill\s*:\s*([^;]+)/i
+			.exec(svg.getAttribute('style') || '')?.[1]
+			.trim() ||
+		'currentColor';
 	svg.querySelectorAll('*').forEach((shape) => {
 		if (!shape.hasAttribute('fill')) {
 			shape.setAttribute('fill', fill);

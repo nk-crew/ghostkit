@@ -830,12 +830,30 @@ test.describe('registered icons', () => {
 			editor.canvas.locator('.ghostkit-alert-icon svg.ghostkit-svg-icon')
 		).toBeVisible();
 
-		const hasRegistry = await page.evaluate(() =>
+		const paintOf = (path) => {
+			const style = window.getComputedStyle(path);
+
+			return {
+				fill: style.fill !== 'none',
+				stroke: style.stroke !== 'none',
+			};
+		};
+		const registryIcon = await page.evaluate(() =>
 			window.wp.apiFetch({ path: '/wp/v2/icons/core/plus' }).then(
-				() => true,
-				() => false
+				(icon) => icon.content,
+				() => null
 			)
 		);
+		const hasRegistry = !!registryIcon;
+
+		// What the registry SVG paints on its own, without any page styles.
+		let registryPaint;
+		if (hasRegistry) {
+			const raw = await page.context().newPage();
+			await raw.setContent(registryIcon);
+			registryPaint = await raw.locator('path').first().evaluate(paintOf);
+			await raw.close();
+		}
 
 		if (hasRegistry) {
 			await editor.openDocumentSettingsSidebar();
@@ -864,14 +882,15 @@ test.describe('registered icons', () => {
 				)
 			).toBe('core/plus');
 
-			// Editor buttons set `fill: none` on the root SVG of the toggle.
-			await expect(
-				page
+			// Editor buttons style the root SVG of the toggle, the shapes keep the registry paint.
+			expect(
+				await page
 					.locator(
 						'.block-editor-block-inspector .ghostkit-component-icon-picker-toggle-indicator svg path'
 					)
 					.first()
-			).not.toHaveCSS('fill', 'none');
+					.evaluate(paintOf)
+			).toEqual(registryPaint);
 		}
 
 		const name = hasRegistry ? 'core/plus' : 'ghostkit/alert';
@@ -886,6 +905,11 @@ test.describe('registered icons', () => {
 		await expect(
 			icon.locator('svg.ghostkit-svg-icon path').first()
 		).toBeAttached();
+		if (hasRegistry) {
+			expect(
+				await icon.locator('svg path').first().evaluate(paintOf)
+			).toEqual(registryPaint);
+		}
 		await expect(icon).not.toHaveAttribute('data-ghostkit-icon', name);
 
 		await page.goto(`/wp-admin/post.php?post=${postId}&action=edit`);

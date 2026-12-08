@@ -89,4 +89,45 @@ class GhostKitIconsRegistryTest extends WP_UnitTestCase {
 		$this->assertTrue( $svg->next_tag( 'path' ) );
 		$this->assertNotNull( $svg->get_attribute( 'fill' ) );
 	}
+
+	/**
+	 * A root fill set in `style`, as WordPress 7.2 outline icons do, reaches the shapes instead of being painted over.
+	 */
+	public function test_render_keeps_root_fill_of_registry_icons() {
+		if ( ! function_exists( 'wp_register_icon_collection' ) ) {
+			$this->markTestSkipped( 'WordPress has no icon collections.' );
+		}
+
+		wp_register_icon_collection( 'gkt-test', array( 'label' => 'Test' ) );
+		wp_register_icon(
+			'gkt-test/outline',
+			array(
+				'label'   => 'Outline',
+				'content' => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" style="fill: none" stroke="currentColor"><path d="M4 4h16v16H4z" /></svg>',
+			)
+		);
+		wp_register_icon(
+			'gkt-test/solid',
+			array(
+				'label'   => 'Solid',
+				'content' => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 4h16v16H4z" /></svg>',
+			)
+		);
+
+		$outline_kept_style = false !== strpos( WP_Icons_Registry::get_instance()->get_registered_icon( 'gkt-test/outline' )['content'], 'style=' );
+		$outline            = new WP_HTML_Tag_Processor( GhostKit_Icons_List::render_named_icons( '<span data-ghostkit-icon="gkt-test/outline"></span>' ) );
+		$solid              = new WP_HTML_Tag_Processor( GhostKit_Icons_List::render_named_icons( '<span data-ghostkit-icon="gkt-test/solid"></span>' ) );
+
+		wp_unregister_icon( 'gkt-test/outline' );
+		wp_unregister_icon( 'gkt-test/solid' );
+		wp_unregister_icon_collection( 'gkt-test' );
+
+		$this->assertTrue( $solid->next_tag( 'path' ) );
+		$this->assertSame( 'currentColor', $solid->get_attribute( 'fill' ) );
+
+		if ( $outline_kept_style ) {
+			$this->assertTrue( $outline->next_tag( 'path' ) );
+			$this->assertSame( 'none', $outline->get_attribute( 'fill' ) );
+		}
+	}
 }
