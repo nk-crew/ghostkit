@@ -371,7 +371,7 @@ test.describe('icon picker', () => {
 		const twice = encodeURIComponent(once);
 		const user = { username: 'icon-contributor', password: 'password' };
 
-		await requestUtils.createUser({
+		const contributorUser = await requestUtils.createUser({
 			...user,
 			email: 'icon-contributor@example.com',
 			roles: ['contributor'],
@@ -405,6 +405,17 @@ test.describe('icon picker', () => {
 
 			await admin.editPost(post.id);
 
+			await expect
+				.poll(() =>
+					page.evaluate(() =>
+						window.wp.data
+							.select('core/block-editor')
+							.getBlocks()
+							.map((block) => block.isValid)
+					)
+				)
+				.toEqual([true, true]);
+
 			const iconInner = editor.canvas.locator('.ghostkit-icon-inner');
 			await expect(iconInner.locator('span')).toHaveAttribute(
 				'class',
@@ -435,7 +446,11 @@ test.describe('icon picker', () => {
 			await expect(toggle).toBeVisible();
 			await expect(toggle.locator('img')).toHaveCount(0);
 		} finally {
-			await requestUtils.deleteAllUsers();
+			await requestUtils.rest({
+				method: 'DELETE',
+				path: `/wp/v2/users/${contributorUser.id}`,
+				params: { force: true, reassign: 1 },
+			});
 		}
 	});
 });

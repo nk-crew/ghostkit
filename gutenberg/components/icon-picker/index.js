@@ -452,7 +452,8 @@ IconPicker.Preview = (props) => {
 
 	// The list lookup changes the output only for class name values
 	// (legacy icons with an SVG fallback), so SVG values need no list.
-	const needsList = !data && !!name && !/^</.test(maybeDecode(name));
+	const decodedName = maybeDecode(name);
+	const needsList = !data && !!name && !/^</.test(decodedName);
 	const { icons } = useIcons(needsList);
 
 	if (needsList && icons) {
@@ -461,9 +462,9 @@ IconPicker.Preview = (props) => {
 				if (
 					!data &&
 					iconData.svg &&
-					(iconData.svg === name ||
+					(iconData.svg === decodedName ||
 						(iconData.fallback &&
-							iconData.fallback === name &&
+							iconData.fallback === decodedName &&
 							iconData.svg))
 				) {
 					if (iconData.svg) {
