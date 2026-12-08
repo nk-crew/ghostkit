@@ -83,14 +83,12 @@ class GhostKit_Icons_List {
      * @param string|null           $fallback  Fill for a root without one, null to leave the shapes.
      */
     private static function push_fill_to_shapes( $processor, $fallback ) {
-        $fill = $processor->get_attribute( 'fill' );
-
-        if ( ! is_string( $fill ) && preg_match( '/(?:^|;)\s*fill\s*:\s*([^;]+)/i', (string) $processor->get_attribute( 'style' ), $matches ) ) {
-            $fill = trim( $matches[1] );
-        }
-
-        if ( ! is_string( $fill ) ) {
-            $fill = $fallback;
+        // The style wins over the attribute, and its last declaration over earlier ones, as in CSS.
+        if ( preg_match_all( '/(?:^|;)\s*fill\s*:\s*([^;]+)/i', (string) $processor->get_attribute( 'style' ), $matches ) ) {
+            $fill = trim( end( $matches[1] ) );
+        } else {
+            $fill = $processor->get_attribute( 'fill' );
+            $fill = is_string( $fill ) ? $fill : $fallback;
         }
 
         while ( null !== $fill && $processor->next_tag() ) {
