@@ -3,7 +3,8 @@ import classnames from 'classnames/dedupe';
 import dashCaseToTitle from '../../utils/dash-case-to-title';
 import { maybeDecode, maybeEncode } from '../../utils/encode-decode';
 import IconGrid from './icon-grid';
-import { useIcons } from './icons-store';
+import isIconName, { prepareRegistrySvg } from './icon-name';
+import { useIcons, useRegistryIcons } from './icons-store';
 import { useRecentIcons } from './recent-icons';
 import sanitizeIconHtml from './sanitize-icon-html';
 
@@ -26,6 +27,8 @@ import {
 } from '@wordpress/components';
 import { useMemo, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+
+const EMPTY_REGISTRY = { collections: [], icons: [] };
 
 const ToggleGroupControl =
 	StableToggleGroupControl || ExperimentalToggleGroupControl;
@@ -99,7 +102,10 @@ function preparePacks(icons) {
 				keys: (iconData.keys || '').toLowerCase(),
 				svg: iconData.svg,
 				class: iconData.class,
-				value: maybeDecode(iconData.svg),
+				value: iconData.name
+					? `${key}/${iconData.name}`
+					: maybeDecode(iconData.svg),
+				markup: maybeDecode(iconData.svg),
 				fallback: iconData.fallback,
 			})),
 		});
@@ -109,14 +115,63 @@ function preparePacks(icons) {
 }
 
 /**
+ * Collections of the WordPress icons registry, except the Ghost Kit one that the packs already list.
+ *
+ * @param {Object} registry `{ collections, icons }` from the REST API.
+ *
+ * @return {Array} packs, `{ key, title, items }`.
+ */
+function prepareRegistryPacks(registry) {
+	return registry.collections
+		.filter(({ slug }) => slug !== 'ghostkit')
+		.map(({ slug, label }) => ({
+			key: `registry-${slug}`,
+			title: label || slug,
+			items: registry.icons
+				.filter((icon) => icon.collection === slug)
+				.map((icon) => {
+					const svg = prepareRegistrySvg(icon.content);
+
+					return {
+						id: icon.name,
+						name: icon.label || icon.name,
+						keys: `${icon.name} ${icon.label || ''}`.toLowerCase(),
+						svg,
+						value: icon.name,
+						markup: svg,
+					};
+				}),
+		}))
+		.filter((pack) => pack.items.length);
+}
+
+/**
+ * Put the registry collections right after the Ghost Kit pack, or first when that pack is off.
+ *
+ * @param {Array} list     Ghost Kit packs or pack options.
+ * @param {Array} registry registry packs or pack options.
+ *
+ * @return {Array} merged list.
+ */
+function withRegistry(list, registry) {
+	const at = list.findIndex(
+		(item) => (item.key || item.value) === 'ghostkit'
+	);
+
+	return [...list.slice(0, at + 1), ...registry, ...list.slice(at + 1)];
+}
+
+/**
  * Popover content: search, pack filter, icons grid and footer.
  *
  * @param {Object}   props          props.
  * @param {string}   props.value    current icon.
  * @param {Function} props.onChange change callback.
  */
-function IconPickerContent({ value, onChange }) {
+function IconPickerContent({ value, onChange, storeMarkup }) {
 	const { icons, error } = useIcons();
+	const registryState = useRegistryIcons();
+	const registry = registryState.error ? EMPTY_REGISTRY : registryState.icons;
 	const { recent, addRecent } = useRecentIcons();
 
 	const [search, setSearch] = useState('');
@@ -139,10 +194,25 @@ function IconPickerContent({ value, onChange }) {
 			result.push({ value: key, label: data.name || key });
 		});
 
-		return result;
-	}, [icons]);
+		return withRegistry(
+			result,
+			registry
+				? prepareRegistryPacks(registry).map((pack) => ({
+						value: pack.key,
+						label: pack.title,
+					}))
+				: []
+		);
+	}, [icons, registry]);
 
-	const packs = useMemo(() => (icons ? preparePacks(icons) : []), [icons]);
+	const registryPacks = useMemo(
+		() => (registry ? prepareRegistryPacks(registry) : []),
+		[registry]
+	);
+	const packs = useMemo(
+		() => (icons ? withRegistry(preparePacks(icons), registryPacks) : []),
+		[icons, registryPacks]
+	);
 
 	const groups = useMemo(() => {
 		const query = search.trim().toLowerCase();
@@ -190,7 +260,9 @@ function IconPickerContent({ value, onChange }) {
 	function isSelected(item) {
 		return (
 			!!decodedValue &&
-			(item.value === decodedValue || item.fallback === decodedValue)
+			(item.value === decodedValue ||
+				item.markup === decodedValue ||
+				item.fallback === decodedValue)
 		);
 	}
 
@@ -203,7 +275,7 @@ function IconPickerContent({ value, onChange }) {
 	});
 
 	function pick(item) {
-		onChange(maybeDecode(item.svg));
+		onChange(storeMarkup ? item.markup : item.value);
 		addRecent(item.id);
 	}
 
@@ -213,13 +285,15 @@ function IconPickerContent({ value, onChange }) {
 		currentName = hover.name;
 	} else if (selectedItem) {
 		currentName = selectedItem.name;
+	} else if (isIconName(decodedValue)) {
+		currentName = decodedValue;
 	} else if (decodedValue) {
 		currentName = __('Custom SVG', 'ghostkit');
 	}
 
 	let grid;
 
-	if (!icons) {
+	if (!icons || !registry) {
 		grid = error ? (
 			<p className="ghostkit-component-icon-picker-empty">
 				{__('Icons failed to load.', 'ghostkit')}
@@ -255,7 +329,7 @@ function IconPickerContent({ value, onChange }) {
 
 	let packControl = null;
 
-	if (packOptions.length > MAX_TOGGLE_PACKS) {
+	if (registry && packOptions.length > MAX_TOGGLE_PACKS) {
 		packControl = (
 			<SelectControl
 				label={__('Icon pack', 'ghostkit')}
@@ -270,7 +344,7 @@ function IconPickerContent({ value, onChange }) {
 				__nextHasNoMarginBottom
 			/>
 		);
-	} else if (packOptions.length > 1) {
+	} else if (registry && packOptions.length > 1) {
 		packControl = (
 			<ToggleGroupControl
 				label={__('Icon pack', 'ghostkit')}
@@ -375,8 +449,15 @@ function IconPickerContent({ value, onChange }) {
  * @param props
  */
 function IconPickerDropdown(props) {
-	const { onChange, value, label, className, renderToggle, insideInspector } =
-		props;
+	const {
+		onChange,
+		value,
+		label,
+		className,
+		renderToggle,
+		insideInspector,
+		storeMarkup,
+	} = props;
 
 	const dropdown = (
 		<Dropdown
@@ -384,7 +465,11 @@ function IconPickerDropdown(props) {
 			contentClassName="ghostkit-component-icon-picker-content"
 			renderToggle={renderToggle}
 			renderContent={() => (
-				<IconPickerContent value={value} onChange={onChange} />
+				<IconPickerContent
+					value={value}
+					onChange={onChange}
+					storeMarkup={storeMarkup}
+				/>
 			)}
 			{...(insideInspector
 				? {
@@ -408,14 +493,17 @@ function IconPickerDropdown(props) {
 }
 
 export default function IconPicker(props) {
-	const { value, label, onChange, insideInspector } = props;
+	const { value, label, onChange, insideInspector, storeMarkup } = props;
 
 	return (
 		<BaseControl className="ghostkit-component-icon-picker-wrapper">
 			<IconPicker.Dropdown
-				onChange={(val) => onChange(maybeEncode(val))}
+				onChange={(val) =>
+					onChange(isIconName(val) ? val : maybeEncode(val))
+				}
 				value={maybeDecode(value)}
 				insideInspector={insideInspector}
+				storeMarkup={storeMarkup}
 				renderToggle={({ isOpen, onToggle }) => (
 					<Button
 						className={classnames(
@@ -453,8 +541,19 @@ IconPicker.Preview = (props) => {
 	// The list lookup changes the output only for class name values
 	// (legacy icons with an SVG fallback), so SVG values need no list.
 	const decodedName = maybeDecode(name);
-	const needsList = !data && !!name && !/^</.test(decodedName);
+	const isName = !data && isIconName(decodedName);
+	const namedIcon = isName ? GHOSTKIT.namedIcons?.[decodedName] : undefined;
+	const needsList = !data && !!name && !isName && !/^</.test(decodedName);
 	const { icons } = useIcons(needsList);
+	const { icons: registry } = useRegistryIcons(isName && !namedIcon);
+
+	if (isName) {
+		const registered = registry?.icons.find(
+			(icon) => icon.name === decodedName
+		);
+
+		name = namedIcon || prepareRegistrySvg(registered?.content);
+	}
 
 	if (needsList && icons) {
 		eachIcons(icons, (iconsData) => {
@@ -520,6 +619,10 @@ IconPicker.Render = (props) => {
 	let result = '';
 
 	const decodedName = maybeDecode(name);
+
+	if (isIconName(decodedName)) {
+		return <Tag {...restProps} data-ghostkit-icon={decodedName} />;
+	}
 
 	if (decodedName && /^</g.test(decodedName)) {
 		result = decodedName;

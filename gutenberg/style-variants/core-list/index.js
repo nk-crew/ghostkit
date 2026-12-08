@@ -252,6 +252,8 @@ const withInspectorControl = createHigherOrderComponent((OriginalComponent) => {
 								setAttributes({ ghostkitListIcon: value })
 							}
 							insideInspector
+							// The icon is a CSS mask image, so it needs the SVG itself.
+							storeMarkup
 						/>
 						<ColorPicker
 							label={__('Color', 'ghostkit')}

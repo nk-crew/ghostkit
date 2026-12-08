@@ -352,8 +352,8 @@ if ( ! class_exists( 'GhostKit' ) ) :
 			}
 
 			$core_icons = array();
-			foreach ( WP_Icons_Registry::get_instance()->get_registered_icons( 'core/' ) as $icon ) {
-				if ( strpos( $icon['name'], 'core/' ) === 0 && ! empty( $icon['content'] ) ) {
+			foreach ( WP_Icons_Registry::get_instance()->get_registered_icons() as $icon ) {
+				if ( preg_match( '/^(core|ghostkit)\//', $icon['name'] ) && ! empty( $icon['content'] ) ) {
 					$core_icons[ $icon['name'] ] = $icon['content'];
 				}
 			}
