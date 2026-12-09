@@ -5,6 +5,7 @@ import { maybeDecode, maybeEncode } from '../../utils/encode-decode';
 import IconGrid from './icon-grid';
 import { useIcons } from './icons-store';
 import { useRecentIcons } from './recent-icons';
+import sanitizeIconHtml from './sanitize-icon-html';
 
 const { GHOSTKIT } = window;
 
@@ -427,7 +428,7 @@ export default function IconPicker(props) {
 					>
 						<IconPicker.Preview
 							className="ghostkit-component-icon-picker-toggle-indicator"
-							name={maybeDecode(value)}
+							name={value}
 							alwaysRender
 						/>
 						<span className="ghostkit-component-icon-picker-toggle-label">
@@ -451,7 +452,8 @@ IconPicker.Preview = (props) => {
 
 	// The list lookup changes the output only for class name values
 	// (legacy icons with an SVG fallback), so SVG values need no list.
-	const needsList = !data && !!name && !/^</.test(maybeDecode(name));
+	const decodedName = maybeDecode(name);
+	const needsList = !data && !!name && !/^</.test(decodedName);
 	const { icons } = useIcons(needsList);
 
 	if (needsList && icons) {
@@ -460,9 +462,9 @@ IconPicker.Preview = (props) => {
 				if (
 					!data &&
 					iconData.svg &&
-					(iconData.svg === name ||
+					(iconData.svg === decodedName ||
 						(iconData.fallback &&
-							iconData.fallback === name &&
+							iconData.fallback === decodedName &&
 							iconData.svg))
 				) {
 					if (iconData.svg) {
@@ -485,7 +487,8 @@ IconPicker.Preview = (props) => {
 
 	return result || alwaysRender ? (
 		<IconPicker.Render
-			name={maybeDecode(result)}
+			name={result}
+			sanitize
 			tag="span"
 			className={classnames(
 				className,
@@ -505,7 +508,13 @@ IconPicker.Preview = (props) => {
 
 // render icon.
 IconPicker.Render = (props) => {
-	const { tag = 'span', name, alwaysRender = false, ...restProps } = props;
+	const {
+		tag = 'span',
+		name,
+		alwaysRender = false,
+		sanitize = false,
+		...restProps
+	} = props;
 
 	const Tag = tag;
 	let result = '';
@@ -520,6 +529,10 @@ IconPicker.Render = (props) => {
 
 	if (!result && !alwaysRender) {
 		return null;
+	}
+
+	if (sanitize) {
+		result = sanitizeIconHtml(result);
 	}
 
 	return <Tag dangerouslySetInnerHTML={{ __html: result }} {...restProps} />;
