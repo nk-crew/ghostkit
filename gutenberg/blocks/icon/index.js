@@ -22,7 +22,7 @@ export const settings = {
 	},
 	icon: getIcon('block-icon', true),
 	ghostkit: {
-		previewUrl: 'https://www.ghostkit.io/docs/blocks/icon/',
+		previewUrl: 'https://www.ghostkit.io/docs/settings/icons/',
 		customStylesCallback(attributes) {
 			const {
 				justify,
