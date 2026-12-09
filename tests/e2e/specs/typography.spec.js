@@ -291,6 +291,28 @@ test.describe('Font Library typography', () => {
 	const fontFamily = `${family}, serif`;
 	const typographyPath = '/ghostkit/v1/update_custom_typography';
 
+	async function openPostTypography(page) {
+		await page
+			.getByRole('button', { name: 'Options', exact: true })
+			.click();
+
+		const typography = page.getByRole('menuitem', {
+			name: 'Typography',
+			exact: true,
+		});
+		const panels = page.getByRole('menuitem', {
+			name: 'Panels',
+			exact: true,
+		});
+
+		// WordPress 7.2 moved plugin menu items into the Panels submenu.
+		await expect(panels.or(typography)).toBeVisible();
+		if (await panels.isVisible()) {
+			await panels.click();
+		}
+		await typography.click();
+	}
+
 	async function setGoogleBodyFont(requestUtils, name) {
 		await requestUtils.rest({
 			path: typographyPath,
@@ -541,12 +563,7 @@ test.describe('Font Library typography', () => {
 				await setGoogleBodyFont(requestUtils, 'Inter');
 				await admin.editPost(post.id);
 
-				await page
-					.getByRole('button', { name: 'Options', exact: true })
-					.click();
-				await page
-					.getByRole('menuitem', { name: 'Typography' })
-					.click();
+				await openPostTypography(page);
 				const dialog = page.getByRole('dialog', { name: 'Typography' });
 				const dialogBody = dialog
 					.locator('.ghostkit-typography')
@@ -578,12 +595,7 @@ test.describe('Font Library typography', () => {
 				await setGoogleBodyFont(requestUtils, family);
 				googleFamilies.length = 0;
 				await admin.editPost(post.id);
-				await page
-					.getByRole('button', { name: 'Options', exact: true })
-					.click();
-				await page
-					.getByRole('menuitem', { name: 'Typography' })
-					.click();
+				await openPostTypography(page);
 				await dialog
 					.getByRole('tab', { name: 'Global', exact: true })
 					.click();
