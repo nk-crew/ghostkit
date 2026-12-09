@@ -807,6 +807,48 @@ test.describe('registered icons', () => {
 		expect(saved).toContain('ghostkit-svg-icon');
 	});
 
+	test('new blocks show their default icons in the canvas and the sidebar', async ({
+		admin,
+		editor,
+		page,
+	}) => {
+		for (const [name, inCanvas] of [
+			['ghostkit/alert', true],
+			['ghostkit/carousel', false],
+			['ghostkit/icon', true],
+			['ghostkit/icon-box', true],
+			['ghostkit/testimonial', true],
+			['ghostkit/video', true],
+		]) {
+			await admin.createNewPost({ showWelcomeGuide: false });
+			await editor.insertBlock({ name });
+			await editor.openDocumentSettingsSidebar();
+
+			const previews = editor.canvas.locator(
+				`[data-type="${name}"] .ghostkit-component-icon-picker-preview`
+			);
+			const toggles = page.locator(
+				'.block-editor-block-inspector .ghostkit-component-icon-picker-toggle-indicator'
+			);
+
+			if (inCanvas) {
+				await expect(previews.first(), name).toBeVisible();
+			}
+			await expect(toggles.first(), name).toBeVisible();
+
+			// The video loading icon is a CSS spinner, not an SVG.
+			for (const icon of [
+				...(await previews.all()),
+				...(await toggles.all()),
+			]) {
+				await expect(
+					icon.locator('svg, .ghostkit-icon-spinner'),
+					name
+				).toBeVisible();
+			}
+		}
+	});
+
 	test('a new block stores a registered icon name and shows it in the editor and on the site', async ({
 		admin,
 		editor,
@@ -934,15 +976,16 @@ test.describe('registered icons', () => {
 	}) => {
 		await admin.createNewPost({ showWelcomeGuide: false });
 
+		const { routes } = await page.evaluate(() =>
+			window.wp.apiFetch({ path: '/' })
+		);
+		test.skip(!routes['/wp/v2/icons'], 'WordPress has no icons registry');
+
 		const names = await page.evaluate(() =>
 			window.wp
 				.apiFetch({ path: '/wp/v2/icons?collection=ghostkit' })
-				.then(
-					(icons) => icons.map((icon) => icon.name),
-					() => null
-				)
+				.then((icons) => icons.map((icon) => icon.name))
 		);
-		test.skip(!names, 'WordPress has no icons registry');
 
 		expect(names).toContain('ghostkit/alert');
 		expect(names).toContain('ghostkit/star-fill');

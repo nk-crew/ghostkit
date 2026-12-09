@@ -21,18 +21,46 @@ class GhostKit_Icons_List {
         add_action( 'enqueue_block_assets', array( $this, 'enqueue_editor_icons_assets' ), 12 );
 
         add_action( 'init', array( $this, 'register_icon_collection' ) );
+        add_filter( 'pre_render_block', array( __CLASS__, 'register_icon_collection_for_saved_icon' ), 10, 2 );
         add_filter( 'render_block', array( __CLASS__, 'render_named_icons' ), 10 );
+    }
+
+    /**
+     * Offer the Ghost Kit icons in the WordPress icons registry, unless the site turned the pack off.
+     */
+    public function register_icon_collection() {
+        $settings = get_option( 'ghostkit_settings', array() );
+
+        if ( ! isset( $settings['icon_pack_ghostkit'] ) || $settings['icon_pack_ghostkit'] ) {
+            self::register_ghostkit_collection();
+        }
+    }
+
+    /**
+     * Register the Ghost Kit icons when a saved core Icon block uses one, so a turned-off pack keeps published icons.
+     *
+     * @param string|null $pre_render   Block output to short-circuit rendering with.
+     * @param array       $parsed_block Block being rendered.
+     * @return string|null
+     */
+    public static function register_icon_collection_for_saved_icon( $pre_render, $parsed_block ) {
+        if (
+            'core/icon' === ( $parsed_block['blockName'] ?? null ) &&
+            0 === strpos( (string) ( $parsed_block['attrs']['icon'] ?? '' ), 'ghostkit/' )
+        ) {
+            self::register_ghostkit_collection();
+        }
+
+        return $pre_render;
     }
 
     /**
      * Register the Ghost Kit icons in the WordPress icons registry.
      */
-    public function register_icon_collection() {
-        $settings = get_option( 'ghostkit_settings', array() );
-
+    private static function register_ghostkit_collection() {
         if (
             ! function_exists( 'wp_register_icon_collection' ) ||
-            ( isset( $settings['icon_pack_ghostkit'] ) && ! $settings['icon_pack_ghostkit'] ) ||
+            WP_Icon_Collections_Registry::get_instance()->is_registered( 'ghostkit' ) ||
             ! wp_register_icon_collection( 'ghostkit', array( 'label' => 'Ghost Kit' ) )
         ) {
             return;
@@ -170,13 +198,9 @@ class GhostKit_Icons_List {
             return $block_content;
         }
 
-        return preg_replace_callback(
-            '/<([a-z][a-z0-9]*)(\s[^>]*?)?\sdata-ghostkit-icon="([a-z0-9](?:[a-z0-9_-]*[a-z0-9])?\/[a-z0-9](?:[a-z0-9_-]*[a-z0-9])?)"([^>]*)><\/\1>/',
-            function ( $matches ) {
-                return '<' . $matches[1] . $matches[2] . $matches[4] . '>' . self::get_icon_svg( $matches[3] ) . '</' . $matches[1] . '>';
-            },
-            $block_content
-        );
+        $processor = new GhostKit_Icon_Placeholders( $block_content );
+
+        return $processor->fill();
     }
 
     /**
@@ -11264,3 +11288,41 @@ class GhostKit_Icons_List {
 }
 
 new GhostKit_Icons_List();
+
+/**
+ * Fills the empty elements that blocks save for registered icon names.
+ *
+ * Only real elements count: the same text inside an attribute, a comment, or a textarea stays as it is.
+ */
+class GhostKit_Icon_Placeholders extends WP_HTML_Tag_Processor {
+    /**
+     * Put the SVG of its icon into every placeholder and drop the name attribute.
+     *
+     * @return string
+     */
+    public function fill() {
+        while ( $this->next_tag() ) {
+            $name = $this->get_attribute( 'data-ghostkit-icon' );
+
+            if (
+                ! is_string( $name ) ||
+                ! preg_match( '/^[a-z0-9](?:[a-z0-9_-]*[a-z0-9])?\/[a-z0-9](?:[a-z0-9_-]*[a-z0-9])?$/', $name ) ||
+                ! $this->set_bookmark( 'icon' )
+            ) {
+                continue;
+            }
+
+            $opener = $this->bookmarks['icon'];
+            $closer = '</' . strtolower( $this->get_tag() ) . '>';
+            $tag    = preg_replace( '/\sdata-ghostkit-icon="' . preg_quote( $name, '/' ) . '"/', '', substr( $this->html, $opener->start, $opener->length ), 1, $removed );
+
+            if ( 1 !== $removed || strtolower( substr( $this->html, $opener->start + $opener->length, strlen( $closer ) ) ) !== $closer ) {
+                continue;
+            }
+
+            $this->lexical_updates[] = new WP_HTML_Text_Replacement( $opener->start, $opener->length, $tag . GhostKit_Icons_List::get_icon_svg( $name ) );
+        }
+
+        return $this->get_updated_html();
+    }
+}

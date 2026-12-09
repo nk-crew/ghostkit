@@ -141,4 +141,49 @@ class GhostKitIconsRegistryTest extends WP_UnitTestCase {
 			$this->assertSame( 'none', $both->get_attribute( 'fill' ) );
 		}
 	}
+
+	/**
+	 * Placeholder-looking text that is not an element, such as Custom HTML inside a textarea, stays as typed.
+	 */
+	public function test_render_leaves_placeholder_text_alone() {
+		$named   = GhostKit_Icons_List::get_named_icons();
+		$literal = array(
+			'<textarea><span data-ghostkit-icon="ghostkit/star"></span></textarea>',
+			'<div title=\'<span data-ghostkit-icon="ghostkit/star"></span>\'></div>',
+			'<!-- <span data-ghostkit-icon="ghostkit/star"></span> -->',
+		);
+
+		foreach ( $literal as $content ) {
+			$this->assertSame( $content, GhostKit_Icons_List::render_named_icons( $content ) );
+		}
+
+		$this->assertSame(
+			'<textarea><span data-ghostkit-icon="ghostkit/star"></span></textarea><i class="a">' . $named['ghostkit/star'] . '</i><span data-ghostkit-icon="ghostkit/pin"><b>' . $named['ghostkit/heart'] . '</b></span>',
+			GhostKit_Icons_List::render_named_icons( '<textarea><span data-ghostkit-icon="ghostkit/star"></span></textarea><i class="a" data-ghostkit-icon="ghostkit/star"></i><span data-ghostkit-icon="ghostkit/pin"><b data-ghostkit-icon="ghostkit/heart"></b></span>' )
+		);
+	}
+
+	/**
+	 * Icons published in core Icon blocks keep rendering after the site turns the Ghost Kit pack off.
+	 */
+	public function test_saved_icons_render_with_the_pack_turned_off() {
+		if ( ! function_exists( 'wp_register_icon_collection' ) ) {
+			$this->markTestSkipped( 'WordPress has no icon collections.' );
+		}
+
+		$icons = ( new ReflectionClass( 'GhostKit_Icons_List' ) )->newInstanceWithoutConstructor();
+
+		wp_unregister_icon_collection( 'ghostkit' );
+		update_option( 'ghostkit_settings', array( 'icon_pack_ghostkit' => false ) );
+		$icons->register_icon_collection();
+		$offered = WP_Icon_Collections_Registry::get_instance()->is_registered( 'ghostkit' );
+
+		$rendered = do_blocks( '<!-- wp:icon {"icon":"ghostkit/star-fill"} /-->' );
+
+		delete_option( 'ghostkit_settings' );
+		$icons->register_icon_collection();
+
+		$this->assertFalse( $offered );
+		$this->assertStringContainsString( '<path', $rendered );
+	}
 }
