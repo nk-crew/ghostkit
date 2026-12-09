@@ -1,4 +1,8 @@
-import { expect, test } from '@wordpress/e2e-test-utils-playwright';
+import {
+	expect,
+	RequestUtils,
+	test,
+} from '@wordpress/e2e-test-utils-playwright';
 
 test.describe('icon picker', () => {
 	test.beforeAll(async ({ requestUtils }) => {
@@ -354,6 +358,100 @@ test.describe('icon picker', () => {
 				'.ghostkit-icon-box-icon svg.ghostkit-svg-icon-fa'
 			)
 		).toBeVisible();
+	});
+
+	test('a contributor icon value cannot inject markup into the editor', async ({
+		page,
+		admin,
+		editor,
+		requestUtils,
+	}) => {
+		const markup = '<img src=x onerror=alert(document.domain)>';
+		const once = encodeURIComponent(markup);
+		const twice = encodeURIComponent(once);
+		const user = { username: 'icon-contributor', password: 'password' };
+
+		const contributorUser = await requestUtils.createUser({
+			...user,
+			email: 'icon-contributor@example.com',
+			roles: ['contributor'],
+		});
+
+		try {
+			const contributor = await RequestUtils.setup({
+				user,
+				baseURL: requestUtils.baseURL,
+			});
+			await contributor.setupRest();
+
+			// The Icon block saves the value decoded once, and the list icon is only used in CSS.
+			const post = await contributor.rest({
+				method: 'POST',
+				path: '/wp/v2/posts',
+				data: {
+					title: 'Encoded icon values',
+					status: 'draft',
+					content: `<!-- wp:ghostkit/icon {"icon":"${twice}"} -->
+<div class="ghostkit-icon"><div class="ghostkit-icon-inner"><span class="${once}"></span></div></div>
+<!-- /wp:ghostkit/icon -->
+
+<!-- wp:list {"className":"is-style-icon","ghostkitListIcon":"${once}"} -->
+<ul class="wp-block-list is-style-icon"><!-- wp:list-item -->
+<li>Item</li>
+<!-- /wp:list-item --></ul>
+<!-- /wp:list -->`,
+				},
+			});
+
+			await admin.editPost(post.id);
+
+			await expect
+				.poll(() =>
+					page.evaluate(() =>
+						window.wp.data
+							.select('core/block-editor')
+							.getBlocks()
+							.map((block) => block.isValid)
+					)
+				)
+				.toEqual([true, true]);
+
+			const iconInner = editor.canvas.locator('.ghostkit-icon-inner');
+			await expect(iconInner.locator('span')).toHaveAttribute(
+				'class',
+				once
+			);
+			await expect(iconInner.locator('img')).toHaveCount(0);
+
+			await page.evaluate(() => {
+				const { getBlocks } =
+					window.wp.data.select('core/block-editor');
+				const list = getBlocks().find(
+					(block) => block.name === 'core/list'
+				);
+
+				window.wp.data
+					.dispatch('core/block-editor')
+					.selectBlock(list.clientId);
+			});
+			await editor.openDocumentSettingsSidebar();
+			await page
+				.locator('.block-editor-block-inspector')
+				.getByRole('tab', { name: 'Settings' })
+				.click();
+
+			const toggle = page.locator(
+				'.block-editor-block-inspector .ghostkit-component-icon-picker-toggle'
+			);
+			await expect(toggle).toBeVisible();
+			await expect(toggle.locator('img')).toHaveCount(0);
+		} finally {
+			await requestUtils.rest({
+				method: 'DELETE',
+				path: `/wp/v2/users/${contributorUser.id}`,
+				params: { force: true, reassign: 1 },
+			});
+		}
 	});
 });
 
