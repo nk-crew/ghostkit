@@ -979,7 +979,10 @@ test.describe('registered icons', () => {
 		const { routes } = await page.evaluate(() =>
 			window.wp.apiFetch({ path: '/' })
 		);
-		test.skip(!routes['/wp/v2/icons'], 'WordPress has no icons registry');
+		test.skip(
+			!routes['/wp/v2/icon-collections'],
+			'WordPress has no icon collections'
+		);
 
 		const names = await page.evaluate(() =>
 			window.wp

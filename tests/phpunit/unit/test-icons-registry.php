@@ -164,7 +164,7 @@ class GhostKitIconsRegistryTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Icons published in core Icon blocks keep rendering after the site turns the Ghost Kit pack off.
+	 * Icons published in core Icon blocks, also inside a Navigation menu, keep rendering after the site turns the Ghost Kit pack off.
 	 */
 	public function test_saved_icons_render_with_the_pack_turned_off() {
 		if ( ! function_exists( 'wp_register_icon_collection' ) ) {
@@ -178,7 +178,9 @@ class GhostKitIconsRegistryTest extends WP_UnitTestCase {
 		$icons->register_icon_collection();
 		$offered = WP_Icon_Collections_Registry::get_instance()->is_registered( 'ghostkit' );
 
-		$rendered = do_blocks( '<!-- wp:icon {"icon":"ghostkit/star-fill"} /-->' );
+		// Navigation renders its inner blocks this way, without the `pre_render_block` filter.
+		$block    = new WP_Block( parse_blocks( '<!-- wp:icon {"icon":"ghostkit/star-fill"} /-->' )[0] );
+		$rendered = $block->render();
 
 		delete_option( 'ghostkit_settings' );
 		$icons->register_icon_collection();

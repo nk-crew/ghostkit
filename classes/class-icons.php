@@ -21,7 +21,7 @@ class GhostKit_Icons_List {
         add_action( 'enqueue_block_assets', array( $this, 'enqueue_editor_icons_assets' ), 12 );
 
         add_action( 'init', array( $this, 'register_icon_collection' ) );
-        add_filter( 'pre_render_block', array( __CLASS__, 'register_icon_collection_for_saved_icon' ), 10, 2 );
+        add_filter( 'register_block_type_args', array( __CLASS__, 'register_icon_collection_for_saved_icons' ), 10, 2 );
         add_filter( 'render_block', array( __CLASS__, 'render_named_icons' ), 10 );
     }
 
@@ -29,29 +29,47 @@ class GhostKit_Icons_List {
      * Offer the Ghost Kit icons in the WordPress icons registry, unless the site turned the pack off.
      */
     public function register_icon_collection() {
-        $settings = get_option( 'ghostkit_settings', array() );
-
-        if ( ! isset( $settings['icon_pack_ghostkit'] ) || $settings['icon_pack_ghostkit'] ) {
+        if ( self::is_pack_offered() ) {
             self::register_ghostkit_collection();
         }
     }
 
     /**
-     * Register the Ghost Kit icons when a saved core Icon block uses one, so a turned-off pack keeps published icons.
+     * Whether new icons may be picked from the Ghost Kit pack.
      *
-     * @param string|null $pre_render   Block output to short-circuit rendering with.
-     * @param array       $parsed_block Block being rendered.
-     * @return string|null
+     * @return bool
      */
-    public static function register_icon_collection_for_saved_icon( $pre_render, $parsed_block ) {
-        if (
-            'core/icon' === ( $parsed_block['blockName'] ?? null ) &&
-            0 === strpos( (string) ( $parsed_block['attrs']['icon'] ?? '' ), 'ghostkit/' )
-        ) {
-            self::register_ghostkit_collection();
+    public static function is_pack_offered() {
+        $settings = get_option( 'ghostkit_settings', array() );
+
+        return ! isset( $settings['icon_pack_ghostkit'] ) || (bool) $settings['icon_pack_ghostkit'];
+    }
+
+    /**
+     * Register the Ghost Kit icons when a core Icon block renders one, so a turned-off pack keeps published icons.
+     *
+     * Wraps the render callback because Navigation renders its inner blocks without the `pre_render_block` filter.
+     *
+     * @param array  $args       Block type arguments.
+     * @param string $block_type Block type name.
+     * @return array
+     */
+    public static function register_icon_collection_for_saved_icons( $args, $block_type ) {
+        if ( 'core/icon' !== $block_type || ! isset( $args['render_callback'] ) || ! is_callable( $args['render_callback'] ) ) {
+            return $args;
         }
 
-        return $pre_render;
+        $render = $args['render_callback'];
+
+        $args['render_callback'] = static function ( $attributes, ...$rest ) use ( $render ) {
+            if ( 0 === strpos( (string) ( $attributes['icon'] ?? '' ), 'ghostkit/' ) ) {
+                self::register_ghostkit_collection();
+            }
+
+            return $render( $attributes, ...$rest );
+        };
+
+        return $args;
     }
 
     /**
