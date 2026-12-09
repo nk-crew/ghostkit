@@ -19,6 +19,206 @@ class GhostKit_Icons_List {
         // enqueue icons
         add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_all_icons_assets' ), 12 );
         add_action( 'enqueue_block_assets', array( $this, 'enqueue_editor_icons_assets' ), 12 );
+
+        add_action( 'init', array( $this, 'register_icon_collection' ) );
+        add_filter( 'register_block_type_args', array( __CLASS__, 'register_icon_collection_for_saved_icons' ), 10, 2 );
+        add_filter( 'render_block', array( __CLASS__, 'render_named_icons' ), 10 );
+    }
+
+    /**
+     * Offer the Ghost Kit icons in the WordPress icons registry, unless the site turned the pack off.
+     */
+    public function register_icon_collection() {
+        if ( self::is_pack_offered() ) {
+            self::register_ghostkit_collection();
+        }
+    }
+
+    /**
+     * Whether new icons may be picked from the Ghost Kit pack.
+     *
+     * @return bool
+     */
+    public static function is_pack_offered() {
+        $settings = get_option( 'ghostkit_settings', array() );
+
+        return ! isset( $settings['icon_pack_ghostkit'] ) || (bool) $settings['icon_pack_ghostkit'];
+    }
+
+    /**
+     * Register the Ghost Kit icons when a core Icon block renders one, so a turned-off pack keeps published icons.
+     *
+     * Wraps the render callback because Navigation renders its inner blocks without the `pre_render_block` filter.
+     *
+     * @param array  $args       Block type arguments.
+     * @param string $block_type Block type name.
+     * @return array
+     */
+    public static function register_icon_collection_for_saved_icons( $args, $block_type ) {
+        if ( 'core/icon' !== $block_type || ! isset( $args['render_callback'] ) || ! is_callable( $args['render_callback'] ) ) {
+            return $args;
+        }
+
+        $render = $args['render_callback'];
+
+        $args['render_callback'] = static function ( $attributes, ...$rest ) use ( $render ) {
+            if ( 0 === strpos( (string) ( $attributes['icon'] ?? '' ), 'ghostkit/' ) ) {
+                self::register_ghostkit_collection();
+            }
+
+            return $render( $attributes, ...$rest );
+        };
+
+        return $args;
+    }
+
+    /**
+     * Register the Ghost Kit icons in the WordPress icons registry.
+     */
+    private static function register_ghostkit_collection() {
+        if (
+            ! function_exists( 'wp_register_icon_collection' ) ||
+            WP_Icon_Collections_Registry::get_instance()->is_registered( 'ghostkit' ) ||
+            ! wp_register_icon_collection( 'ghostkit', array( 'label' => 'Ghost Kit' ) )
+        ) {
+            return;
+        }
+
+        $registry = WP_Icons_Registry::get_instance();
+
+        foreach ( self::get_named_icons() as $name => $svg ) {
+            $content = self::prepare_registry_svg( $svg );
+
+            if ( ! wp_register_icon( $name, array( 'label' => ucwords( str_replace( '-', ' ', substr( $name, 9 ) ) ), 'content' => $content ) ) ) {
+                continue;
+            }
+
+            // WordPress 7.1 strips stroke attributes, which turns outline icons into filled blots, so those stay unregistered.
+            $registered = $registry->get_registered_icon( $name );
+            if ( substr_count( $content, 'stroke' ) !== substr_count( $registered['content'] ?? '', 'stroke' ) ) {
+                wp_unregister_icon( $name );
+            }
+        }
+    }
+
+    /**
+     * SVG for the registry, styled by the core Icon block instead of Ghost Kit.
+     *
+     * @param string $svg Ghost Kit icon SVG.
+     * @return string
+     */
+    private static function prepare_registry_svg( $svg ) {
+        $processor = new WP_HTML_Tag_Processor( $svg );
+
+        if ( ! $processor->next_tag( 'svg' ) ) {
+            return $svg;
+        }
+
+        $processor->remove_attribute( 'class' );
+        self::push_fill_to_shapes( $processor, null );
+
+        return $processor->get_updated_html();
+    }
+
+    /**
+     * Give every shape without a fill the fill of the root SVG.
+     *
+     * Editor buttons and the core Icon block style the root SVG, so its fill only holds on the shapes.
+     *
+     * @param WP_HTML_Tag_Processor $processor Processor at the root SVG.
+     * @param string|null           $fallback  Fill for a root without one, null to leave the shapes.
+     */
+    private static function push_fill_to_shapes( $processor, $fallback ) {
+        // The style wins over the attribute, and its last declaration over earlier ones, as in CSS.
+        if ( preg_match_all( '/(?:^|;)\s*fill\s*:\s*([^;]+)/i', (string) $processor->get_attribute( 'style' ), $matches ) ) {
+            $fill = trim( end( $matches[1] ) );
+        } else {
+            $fill = $processor->get_attribute( 'fill' );
+            $fill = is_string( $fill ) ? $fill : $fallback;
+        }
+
+        while ( null !== $fill && $processor->next_tag() ) {
+            if ( null === $processor->get_attribute( 'fill' ) ) {
+                $processor->set_attribute( 'fill', $fill );
+            }
+        }
+    }
+
+    /**
+     * Ghost Kit icons that have a registered name.
+     *
+     * @return array SVG keyed by icon name, such as `ghostkit/star`.
+     */
+    public static function get_named_icons() {
+        static $icons = null;
+
+        if ( null === $icons ) {
+            $icons = array();
+            $pack  = self::add_ghostkit_icons( array() );
+
+            foreach ( $pack['ghostkit']['icons'] as $icon ) {
+                if ( isset( $icon['name'] ) ) {
+                    $icons[ 'ghostkit/' . $icon['name'] ] = $icon['svg'];
+                }
+            }
+        }
+
+        return $icons;
+    }
+
+    /**
+     * SVG of a registered icon name.
+     *
+     * Ghost Kit names render from the pack, so they keep their look on every WordPress version.
+     *
+     * @param string $name Icon name, such as `core/plus`.
+     * @return string SVG markup, or an empty string for an unknown icon.
+     */
+    public static function get_icon_svg( $name ) {
+        $named = self::get_named_icons();
+
+        if ( isset( $named[ $name ] ) ) {
+            return $named[ $name ];
+        }
+
+        if ( ! function_exists( 'wp_get_icon' ) ) {
+            return '';
+        }
+
+        $processor = new WP_HTML_Tag_Processor(
+            wp_get_icon(
+                $name,
+                array(
+                    'size'  => null,
+                    'class' => 'ghostkit-svg-icon',
+                )
+            )
+        );
+
+        if ( ! $processor->next_tag( 'svg' ) ) {
+            return '';
+        }
+
+        // Like the core Icon block, a root without fill paints its shapes with the text color.
+        self::push_fill_to_shapes( $processor, 'currentColor' );
+
+        return $processor->get_updated_html();
+    }
+
+    /**
+     * Fill the empty elements that blocks save for registered icon names.
+     *
+     * @param string $block_content Rendered block.
+     * @return string
+     */
+    public static function render_named_icons( $block_content ) {
+        if ( ! is_string( $block_content ) || false === strpos( $block_content, 'data-ghostkit-icon=' ) ) {
+            return $block_content;
+        }
+
+        $processor = new GhostKit_Icon_Placeholders( $block_content );
+
+        return $processor->fill();
     }
 
     /**
@@ -99,104 +299,134 @@ class GhostKit_Icons_List {
             'name' => 'Ghost Kit',
             'icons' => array(
                 array(
+                    'name' => 'ghostkit',
                     'keys' => 'ghostkit',
                     'svg' => '<svg class="ghostkit-svg-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M16.5965 15.3206C17.0994 14.6244 17.4472 13.8088 17.5894 12.9245H21C20.8198 14.7391 20.102 16.3955 19.0082 17.7322L16.5965 15.3206Z" fill="currentColor"/><path d="M15.3206 16.5965C14.6244 17.0994 13.8088 17.4472 12.9245 17.5894V21C14.7391 20.8198 16.3955 20.102 17.7322 19.0082L15.3206 16.5965Z" fill="currentColor"/><path d="M12.0223 6.38335C14.8295 6.38335 17.1576 8.43463 17.5894 11.12H21C20.5473 6.5608 16.7006 3 12.0223 3C7.03941 3 3 7.03941 3 12.0223C3 16.7006 6.5608 20.5473 11.12 21V17.5894C8.43463 17.1576 6.38335 14.8295 6.38335 12.0223C6.38335 8.90798 8.90798 6.38335 12.0223 6.38335Z" fill="currentColor"/></svg>',
                 ),
                 array(
+                    'name' => 'chevron-up',
                     'keys' => 'chevron,angle,up',
                     'svg' => '<svg class="ghostkit-svg-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M6.2197 14.7803C5.9268 14.4874 5.9268 14.0126 6.2197 13.7197L11.4697 8.4697C11.7626 8.1768 12.2374 8.1768 12.5303 8.4697L17.7803 13.7197C18.0732 14.0126 18.0732 14.4874 17.7803 14.7803C17.4874 15.0732 17.0126 15.0732 16.7197 14.7803L12 10.0607L7.2803 14.7803C6.9874 15.0732 6.5126 15.0732 6.2197 14.7803Z" fill="currentColor"/></svg>',
                 ),
                 array(
+                    'name' => 'chevron-right',
                     'keys' => 'chevron,angle,right',
                     'svg' => '<svg class="ghostkit-svg-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M9.21967 6.2197C9.51256 5.9268 9.98744 5.9268 10.2803 6.2197L15.5303 11.4697C15.8232 11.7626 15.8232 12.2374 15.5303 12.5303L10.2803 17.7803C9.98744 18.0732 9.51256 18.0732 9.21967 17.7803C8.92678 17.4874 8.92678 17.0126 9.21967 16.7197L13.9393 12L9.21967 7.2803C8.92678 6.9874 8.92678 6.5126 9.21967 6.2197Z" fill="currentColor"/></svg>',
                 ),
                 array(
+                    'name' => 'chevron-down',
                     'keys' => 'chevron,angle,down',
                     'svg' => '<svg class="ghostkit-svg-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M17.7803 9.21967C18.0732 9.51256 18.0732 9.98744 17.7803 10.2803L12.5303 15.5303C12.2374 15.8232 11.7626 15.8232 11.4697 15.5303L6.21967 10.2803C5.92678 9.98744 5.92678 9.51256 6.21967 9.21967C6.51256 8.92678 6.98744 8.92678 7.28033 9.21967L12 13.9393L16.7197 9.21967C17.0126 8.92678 17.4874 8.92678 17.7803 9.21967Z" fill="currentColor"/></svg>',
                 ),
                 array(
+                    'name' => 'chevron-left',
                     'keys' => 'chevron,angle,left',
                     'svg' => '<svg class="ghostkit-svg-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M14.7803 17.7803C14.4874 18.0732 14.0126 18.0732 13.7197 17.7803L8.4697 12.5303C8.1768 12.2374 8.1768 11.7626 8.4697 11.4697L13.7197 6.21967C14.0126 5.92678 14.4874 5.92678 14.7803 6.21967C15.0732 6.51256 15.0732 6.98744 14.7803 7.28033L10.0607 12L14.7803 16.7197C15.0732 17.0126 15.0732 17.4874 14.7803 17.7803Z" fill="currentColor"/></svg>',
                 ),
                 array(
+                    'name' => 'close',
                     'keys' => 'x,close',
                     'svg' => '<svg class="ghostkit-svg-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M6.21967 6.21967C6.51256 5.92678 6.98744 5.92678 7.28033 6.21967L12 10.9393L16.7197 6.21967C17.0126 5.92678 17.4874 5.92678 17.7803 6.21967C18.0732 6.51256 18.0732 6.98744 17.7803 7.28033L13.0607 12L17.7803 16.7197C18.0732 17.0126 18.0732 17.4874 17.7803 17.7803C17.4874 18.0732 17.0126 18.0732 16.7197 17.7803L12 13.0607L7.28033 17.7803C6.98744 18.0732 6.51256 18.0732 6.21967 17.7803C5.92678 17.4874 5.92678 17.0126 6.21967 16.7197L10.9393 12L6.21967 7.28033C5.92678 6.98744 5.92678 6.51256 6.21967 6.21967Z" fill="currentColor"/></svg>',
                 ),
                 array(
+                    'name' => 'check',
                     'keys' => 'check',
                     'svg' => '<svg class="ghostkit-svg-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M20.5303 5.46967C20.8232 5.76256 20.8232 6.23744 20.5303 6.53033L9.53033 17.5303C9.23744 17.8232 8.76256 17.8232 8.46967 17.5303L3.46967 12.5303C3.17678 12.2374 3.17678 11.7626 3.46967 11.4697C3.76256 11.1768 4.23744 11.1768 4.53033 11.4697L9 15.9393L19.4697 5.46967C19.7626 5.17678 20.2374 5.17678 20.5303 5.46967Z" fill="currentColor"/></svg>',
                 ),
                 array(
+                    'name' => 'check-circle',
                     'keys' => 'check,circle',
                     'svg' => '<svg class="ghostkit-svg-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M14.9508 5.37765C13.5227 4.74135 11.9272 4.58371 10.4022 4.92826C8.87727 5.2728 7.50453 6.10107 6.48875 7.28953C5.47298 8.47799 4.86858 9.96296 4.76572 11.523C4.66285 13.083 5.06702 14.6345 5.91795 15.946C6.76888 17.2576 8.02097 18.2589 9.48749 18.8007C10.954 19.3425 12.5564 19.3958 14.0556 18.9525C15.5549 18.5092 16.8707 17.5932 17.8068 16.341C18.7429 15.0888 19.2491 13.5676 19.25 12.0041V11.2686C19.25 10.8544 19.5858 10.5186 20 10.5186C20.4142 10.5186 20.75 10.8544 20.75 11.2686V12.0046C20.7489 13.8914 20.1379 15.7278 19.0082 17.2391C17.8784 18.7504 16.2904 19.8559 14.4809 20.3909C12.6715 20.9259 10.7376 20.8617 8.96766 20.2078C7.19772 19.5539 5.68657 18.3453 4.65959 16.7624C3.63261 15.1795 3.14482 13.3071 3.26897 11.4243C3.39312 9.5415 4.12256 7.74929 5.34849 6.31495C6.57443 4.8806 8.23119 3.88097 10.0717 3.46514C11.9121 3.0493 13.8377 3.23955 15.5613 4.00751C15.9396 4.17609 16.1097 4.61948 15.9411 4.99783C15.7725 5.37618 15.3291 5.54624 14.9508 5.37765Z" fill="currentColor"/><path fill-rule="evenodd" clip-rule="evenodd" d="M22.5301 3.4694C22.8231 3.76215 22.8233 4.23703 22.5306 4.53007L12.5306 14.5401C12.39 14.6808 12.1992 14.76 12.0002 14.76C11.8012 14.76 11.6104 14.681 11.4697 14.5403L8.46967 11.5403C8.17678 11.2474 8.17678 10.7726 8.46967 10.4797C8.76256 10.1868 9.23744 10.1868 9.53033 10.4797L11.9997 12.9491L21.4694 3.46993C21.7622 3.1769 22.237 3.17666 22.5301 3.4694Z" fill="currentColor"/></svg>',
                 ),
                 array(
+                    'name' => 'check-square',
                     'keys' => 'check,square',
                     'svg' => '<svg class="ghostkit-svg-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M22.5303 3.46967C22.8232 3.76256 22.8232 4.23744 22.5303 4.53033L12.5303 14.5303C12.2374 14.8232 11.7626 14.8232 11.4697 14.5303L8.46967 11.5303C8.17678 11.2374 8.17678 10.7626 8.46967 10.4697C8.76256 10.1768 9.23744 10.1768 9.53033 10.4697L12 12.9393L21.4697 3.46967C21.7626 3.17678 22.2374 3.17678 22.5303 3.46967Z" fill="currentColor"/><path fill-rule="evenodd" clip-rule="evenodd" d="M5.77778 4.75C5.50519 4.75 5.24377 4.85828 5.05103 5.05103C4.85828 5.24377 4.75 5.50519 4.75 5.77778V18.2222C4.75 18.4948 4.85828 18.7562 5.05103 18.949C5.24378 19.1417 5.50519 19.25 5.77778 19.25H18.2222C18.4948 19.25 18.7562 19.1417 18.949 18.949C19.1417 18.7562 19.25 18.4948 19.25 18.2222V12C19.25 11.5858 19.5858 11.25 20 11.25C20.4142 11.25 20.75 11.5858 20.75 12V18.2222C20.75 18.8926 20.4837 19.5356 20.0096 20.0096C19.5356 20.4837 18.8926 20.75 18.2222 20.75H5.77778C5.10737 20.75 4.46442 20.4837 3.99037 20.0096C3.51632 19.5356 3.25 18.8926 3.25 18.2222V5.77778C3.25 5.10737 3.51632 4.46442 3.99037 3.99037C4.46442 3.51632 5.10737 3.25 5.77778 3.25H15.5556C15.9698 3.25 16.3056 3.58579 16.3056 4C16.3056 4.41421 15.9698 4.75 15.5556 4.75H5.77778Z" fill="currentColor"/></svg>',
                 ),
                 array(
+                    'name' => 'alert',
                     'keys' => 'alert',
                     'svg' => '<svg class="ghostkit-svg-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M12.8681 4.0311C12.7806 3.87815 12.6542 3.75104 12.5018 3.66263C12.3494 3.57422 12.1763 3.52766 12.0001 3.52766C11.8239 3.52766 11.6508 3.57422 11.4984 3.66263C11.346 3.75104 11.2196 3.87815 11.1321 4.0311L3.14706 18.0041C3.06016 18.1562 3.01475 18.3285 3.01539 18.5037C3.01602 18.6789 3.06268 18.8509 3.15068 19.0024C3.23868 19.1539 3.36494 19.2796 3.51682 19.367C3.66869 19.4543 3.84085 19.5002 4.01606 19.5001H19.9841C20.1593 19.5002 20.3315 19.4543 20.4833 19.367C20.6352 19.2796 20.7615 19.1539 20.8495 19.0024C20.9375 18.8509 20.9841 18.6789 20.9848 18.5037C20.9854 18.3285 20.94 18.1562 20.8531 18.0041L12.8681 4.0301V4.0311ZM9.83006 3.2871C10.7901 1.6071 13.2121 1.6071 14.1721 3.2871L22.1561 17.2601C23.1081 18.9261 21.9051 21.0001 19.9861 21.0001H4.01406C2.09506 21.0001 0.892055 18.9261 1.84406 17.2601L9.82906 3.2871H9.83006ZM12.0001 7.9631C12.199 7.9631 12.3898 8.04212 12.5304 8.18277C12.6711 8.32342 12.7501 8.51419 12.7501 8.7131V12.2501C12.7501 12.449 12.6711 12.6398 12.5304 12.7804C12.3898 12.9211 12.199 13.0001 12.0001 13.0001C11.8012 13.0001 11.6104 12.9211 11.4698 12.7804C11.3291 12.6398 11.2501 12.449 11.2501 12.2501V8.7131C11.2501 8.51419 11.3291 8.32342 11.4698 8.18277C11.6104 8.04212 11.8012 7.9631 12.0001 7.9631ZM12.0001 15.0001C11.7349 15.0001 11.4805 15.1055 11.293 15.293C11.1055 15.4805 11.0001 15.7349 11.0001 16.0001C11.0001 16.2653 11.1055 16.5197 11.293 16.7072C11.4805 16.8948 11.7349 17.0001 12.0001 17.0001C12.2653 17.0001 12.5197 16.8948 12.7072 16.7072C12.8947 16.5197 13.0001 16.2653 13.0001 16.0001C13.0001 15.7349 12.8947 15.4805 12.7072 15.293C12.5197 15.1055 12.2653 15.0001 12.0001 15.0001Z" fill="currentColor"/></svg>',
                 ),
                 array(
+                    'name' => 'star',
                     'keys' => 'star',
                     'svg' => '<svg class="ghostkit-svg-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M11.9998 2.25C12.2853 2.25 12.5461 2.41207 12.6724 2.66808L15.4368 8.26941L21.6183 9.16762C21.9008 9.20868 22.1355 9.40656 22.2237 9.67807C22.3119 9.94958 22.2383 10.2476 22.0339 10.4469L17.561 14.8069L18.6169 20.9634C18.6652 21.2448 18.5495 21.5291 18.3185 21.6969C18.0876 21.8647 17.7814 21.8869 17.5287 21.754L11.9998 18.8473L6.471 21.754C6.21831 21.8869 5.91211 21.8647 5.68115 21.6969C5.45019 21.5291 5.33453 21.2448 5.38279 20.9634L6.4387 14.8069L1.96577 10.4469C1.76134 10.2476 1.68777 9.94958 1.77599 9.67807C1.86421 9.40656 2.09892 9.20868 2.38143 9.16762L8.56287 8.26941L11.3273 2.66808C11.4536 2.41207 11.7144 2.25 11.9998 2.25ZM11.9998 4.69466L9.73347 9.28684C9.62422 9.5082 9.41305 9.66162 9.16877 9.69712L4.101 10.4335L7.76807 14.008C7.94484 14.1803 8.0255 14.4286 7.98377 14.6719L7.11809 19.7192L11.6508 17.3362C11.8693 17.2213 12.1304 17.2213 12.3489 17.3362L16.8816 19.7192L16.0159 14.6719C15.9742 14.4286 16.0549 14.1803 16.2316 14.008L19.8987 10.4335L14.8309 9.69712C14.5866 9.66162 14.3755 9.5082 14.2662 9.28684L11.9998 4.69466Z" fill="currentColor"/></svg>',
                 ),
                 array(
+                    'name' => 'star-fill',
                     'keys' => 'star,fill',
                     'svg' => '<svg class="ghostkit-svg-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M12.6724 2.66808C12.5461 2.41207 12.2853 2.25 11.9998 2.25C11.7144 2.25 11.4536 2.41207 11.3273 2.66808L8.56287 8.26941L2.38143 9.16762C2.09892 9.20868 1.86421 9.40656 1.77599 9.67807C1.68777 9.94958 1.76134 10.2476 1.96577 10.4469L6.4387 14.8069L5.38279 20.9634C5.33453 21.2448 5.45019 21.5291 5.68115 21.6969C5.91211 21.8647 6.21831 21.8869 6.471 21.754L11.9998 18.8473L17.5287 21.754C17.7814 21.8869 18.0876 21.8647 18.3185 21.6969C18.5495 21.5291 18.6652 21.2448 18.6169 20.9634L17.561 14.8069L22.0339 10.4469C22.2383 10.2476 22.3119 9.94958 22.2237 9.67807C22.1355 9.40656 21.9008 9.20868 21.6183 9.16762L15.4368 8.26941L12.6724 2.66808Z" fill="currentColor"/></svg>',
                 ),
                 array(
+                    'name' => 'heart',
                     'keys' => 'heart',
                     'svg' => '<svg class="ghostkit-svg-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M7.25 5C5.41421 5 3.5 6.66421 3.5 9C3.5 11.7695 5.57359 14.3251 7.86118 16.2727C8.98201 17.2269 10.1066 17.9947 10.9527 18.5245C11.375 18.7889 11.726 18.9928 11.9699 19.1298C11.9801 19.1356 11.9901 19.1412 12 19.1467C12.0098 19.1412 12.0199 19.1356 12.0301 19.1298C12.274 18.9928 12.625 18.7889 13.0473 18.5245C13.8934 17.9947 15.018 17.2269 16.1388 16.2727C18.4264 14.3251 20.5 11.7695 20.5 9C20.5 6.66421 18.5858 5 16.75 5C14.8879 5 13.3816 6.22683 12.7115 8.23717C12.6094 8.54343 12.3228 8.75 12 8.75C11.6772 8.75 11.3906 8.54343 11.2885 8.23717C10.6184 6.22683 9.11212 5 7.25 5ZM12 20C11.6574 20.6672 11.6572 20.6671 11.6569 20.6669L11.6479 20.6623L11.6251 20.6504C11.6057 20.6402 11.5777 20.6254 11.5418 20.6062C11.4699 20.5676 11.3662 20.5112 11.2352 20.4376C10.9732 20.2904 10.6016 20.0744 10.1567 19.7958C9.26844 19.2397 8.08049 18.4294 6.88882 17.4148C4.5514 15.4249 2 12.4805 2 9C2 5.83579 4.58579 3.5 7.25 3.5C9.30732 3.5 10.9728 4.57857 12 6.23441C13.0272 4.57857 14.6927 3.5 16.75 3.5C19.4142 3.5 22 5.83579 22 9C22 12.4805 19.4486 15.4249 17.1112 17.4148C15.9195 18.4294 14.7316 19.2397 13.8433 19.7958C13.3984 20.0744 13.0268 20.2904 12.7648 20.4376C12.6338 20.5112 12.5301 20.5676 12.4582 20.6062C12.4223 20.6254 12.3943 20.6402 12.3749 20.6504L12.3521 20.6623L12.3431 20.6669C12.3428 20.6671 12.3426 20.6672 12 20ZM12 20L12.3426 20.6672C12.1276 20.7776 11.8724 20.7776 11.6574 20.6672L12 20Z" fill="currentColor"/></svg>',
                 ),
                 array(
+                    'name' => 'heart-fill',
                     'keys' => 'heart,fill',
                     'svg' => '<svg class="ghostkit-svg-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M11.6569 20.6669C11.6572 20.6671 11.6574 20.6672 12 20L11.6574 20.6672C11.8724 20.7776 12.1276 20.7776 12.3426 20.6672L12 20C12.3426 20.6672 12.3428 20.6671 12.3431 20.6669L12.3521 20.6623L12.3749 20.6504C12.3943 20.6402 12.4223 20.6254 12.4582 20.6062C12.5301 20.5676 12.6338 20.5112 12.7648 20.4376C13.0268 20.2904 13.3984 20.0744 13.8433 19.7958C14.7316 19.2397 15.9195 18.4294 17.1112 17.4148C19.4486 15.4249 22 12.4805 22 9C22 5.83579 19.4142 3.5 16.75 3.5C14.6927 3.5 13.0272 4.57857 12 6.23441C10.9728 4.57857 9.30732 3.5 7.25 3.5C4.58579 3.5 2 5.83579 2 9C2 12.4805 4.5514 15.4249 6.88882 17.4148C8.08049 18.4294 9.26844 19.2397 10.1567 19.7958C10.6016 20.0744 10.9732 20.2904 11.2352 20.4376C11.3662 20.5112 11.4699 20.5676 11.5418 20.6062C11.5777 20.6254 11.6057 20.6402 11.6251 20.6504L11.6479 20.6623L11.6569 20.6669Z" fill="currentColor"/></svg>',
                 ),
                 array(
+                    'name' => 'link',
                     'keys' => 'link',
                     'svg' => '<svg class="ghostkit-svg-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M12.348 7.40994L14.378 5.37894C14.9421 4.82384 15.7027 4.51411 16.4941 4.51724C17.2855 4.52037 18.0436 4.8361 18.6033 5.39565C19.163 5.9552 19.4789 6.71324 19.4822 7.50465C19.4855 8.29606 19.176 9.05672 18.621 9.62094L15.621 12.6209C15.3171 12.9248 14.9514 13.1598 14.5488 13.3101C14.1462 13.4604 13.7159 13.5224 13.2873 13.492C12.8586 13.4616 12.4414 13.3394 12.064 13.1337C11.6867 12.928 11.3579 12.6437 11.1 12.2999C10.9804 12.1408 10.8025 12.0357 10.6054 12.0077C10.4083 11.9798 10.2081 12.0313 10.049 12.1509C9.8899 12.2705 9.7848 12.4484 9.75686 12.6455C9.72892 12.8426 9.78041 13.0428 9.90003 13.2019C10.2869 13.7176 10.7801 14.1442 11.3462 14.4527C11.9123 14.7612 12.5381 14.9445 13.1812 14.9901C13.8243 15.0357 14.4697 14.9426 15.0737 14.7171C15.6777 14.4915 16.2262 14.1388 16.682 13.6829L19.682 10.6829C20.1082 10.2669 20.4475 9.77059 20.6804 9.22251C20.9133 8.67443 21.0351 8.08558 21.0387 7.49008C21.0423 6.89459 20.9277 6.30429 20.7016 5.75342C20.4754 5.20254 20.1421 4.70204 19.721 4.28092C19.3 3.8598 18.7995 3.52644 18.2487 3.30016C17.6978 3.07388 17.1076 2.95919 16.5121 2.96273C15.9166 2.96626 15.3277 3.08796 14.7796 3.32077C14.2315 3.55357 13.735 3.89285 13.319 4.31894L11.289 6.34894C11.1523 6.49033 11.0766 6.67975 11.0782 6.8764C11.0799 7.07305 11.1586 7.26119 11.2976 7.40032C11.4366 7.53944 11.6247 7.6184 11.8213 7.6202C12.018 7.62201 12.2075 7.5465 12.349 7.40994H12.348ZM5.37803 14.3789L8.37803 11.3789C8.68201 11.0747 9.04784 10.8395 9.45072 10.689C9.8536 10.5386 10.2841 10.4766 10.713 10.5071C11.142 10.5377 11.5593 10.6601 11.9369 10.866C12.3144 11.072 12.6432 11.3567 12.901 11.7009C13.0206 11.86 13.1985 11.9651 13.3956 11.9931C13.5927 12.021 13.7929 11.9695 13.952 11.8499C14.1111 11.7303 14.2162 11.5524 14.2442 11.3553C14.2721 11.1582 14.2206 10.958 14.101 10.7989C13.7141 10.2832 13.2209 9.85667 12.6548 9.54816C12.0887 9.23965 11.4629 9.05638 10.8198 9.01077C10.1767 8.96516 9.5313 9.05827 8.92731 9.28379C8.32332 9.50932 7.77485 9.862 7.31903 10.3179L4.31803 13.3179C3.47411 14.1618 3 15.3064 3 16.4999C3 17.6934 3.47411 18.838 4.31803 19.6819C5.16195 20.5258 6.30655 20.9999 7.50003 20.9999C8.69351 20.9999 9.83811 20.5258 10.682 19.6819L12.712 17.6519C12.8487 17.5105 12.9244 17.3211 12.9228 17.1245C12.9211 16.9278 12.8424 16.7397 12.7034 16.6005C12.5644 16.4614 12.3763 16.3824 12.1796 16.3806C11.983 16.3788 11.7935 16.4543 11.652 16.5909L9.62203 18.6209C9.34432 18.9032 9.01346 19.1278 8.64854 19.2816C8.28361 19.4354 7.89184 19.5155 7.49582 19.5172C7.09981 19.5188 6.70738 19.442 6.34118 19.2913C5.97498 19.1405 5.64225 18.9187 5.36219 18.6387C5.08212 18.3588 4.86027 18.0261 4.70942 17.6599C4.55857 17.2937 4.48171 16.9013 4.48328 16.5053C4.48484 16.1093 4.5648 15.7175 4.71854 15.3525C4.87228 14.9876 5.09676 14.6567 5.37903 14.3789H5.37803Z" fill="currentColor"/></svg>',
                 ),
                 array(
+                    'name' => 'pin',
                     'keys' => 'pin',
                     'svg' => '<svg class="ghostkit-svg-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M11.2806 20.6368C5.98328 13.2316 5 12.4715 5 9.75C5 6.02207 8.13399 3 12 3C15.866 3 19 6.02207 19 9.75C19 12.4715 18.0167 13.2316 12.7194 20.6368C12.3718 21.1211 11.6282 21.121 11.2806 20.6368ZM12 12.5625C13.6108 12.5625 14.9167 11.3033 14.9167 9.75C14.9167 8.19669 13.6108 6.9375 12 6.9375C10.3892 6.9375 9.08333 8.19669 9.08333 9.75C9.08333 11.3033 10.3892 12.5625 12 12.5625Z" stroke="currentColor" stroke-width="1.5"/></svg>',
                 ),
                 array(
+                    'name' => 'pin-fill',
                     'keys' => 'pin,fill',
                     'svg' => '<svg class="ghostkit-svg-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M11.2806 20.6368C5.98328 13.2316 5 12.4715 5 9.75C5 6.02207 8.13399 3 12 3C15.866 3 19 6.02207 19 9.75C19 12.4715 18.0167 13.2316 12.7194 20.6368C12.3718 21.1211 11.6282 21.121 11.2806 20.6368ZM12 12.5625C13.6108 12.5625 14.9167 11.3033 14.9167 9.75C14.9167 8.19669 13.6108 6.9375 12 6.9375C10.3892 6.9375 9.08333 8.19669 9.08333 9.75C9.08333 11.3033 10.3892 12.5625 12 12.5625Z" fill="currentColor"/></svg>',
                 ),
                 array(
+                    'name' => 'play',
                     'keys' => 'play',
                     'svg' => '<svg class="ghostkit-svg-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M5 4.83167C5 4.0405 5.87525 3.56266 6.54076 3.99049L17.6915 11.1588C18.3038 11.5525 18.3038 12.4475 17.6915 12.8412L6.54076 20.0095C5.87525 20.4373 5 19.9595 5 19.1683V4.83167Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
                 ),
                 array(
+                    'name' => 'play-fill',
                     'keys' => 'play,fill',
                     'svg' => '<svg class="ghostkit-svg-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M5 4.83167C5 4.0405 5.87525 3.56266 6.54076 3.99049L17.6915 11.1588C18.3038 11.5525 18.3038 12.4475 17.6915 12.8412L6.54076 20.0095C5.87525 20.4373 5 19.9595 5 19.1683V4.83167Z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
                 ),
                 array(
+                    'name' => 'repeat',
                     'keys' => 'repeat',
                     'svg' => '<svg class="ghostkit-svg-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M16 3L19 6L16 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 11V9.33333C5 8.44928 5.32778 7.60143 5.91122 6.97631C6.49467 6.35119 7.28599 6 8.11111 6H19" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 21L5 18L8 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 13V14.6667C19 15.5507 18.6722 16.3986 18.0888 17.0237C17.5053 17.6488 16.714 18 15.8889 18H5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
                 ),
                 array(
+                    'name' => 'retweet',
                     'keys' => 'retweet',
                     'svg' => '<svg class="ghostkit-svg-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M22 16L19 19L16 16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 6L15.6667 6C16.5507 6 17.3986 6.30436 18.0237 6.84614C18.6488 7.38791 19 8.12271 19 8.88889L19 19" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 9L5 6L8 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 19L8.33333 19C7.44928 19 6.60143 18.6956 5.97631 18.1539C5.35119 17.6121 5 16.8773 5 16.1111L5 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
                 ),
                 array(
+                    'name' => 'pause',
                     'keys' => 'pause',
                     'svg' => '<svg class="ghostkit-svg-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M10 4H6V20H10V4Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 4H14V20H18V4Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
                 ),
                 array(
+                    'name' => 'pause-fill',
                     'keys' => 'pause,fill',
                     'svg' => '<svg class="ghostkit-svg-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M10 4H6V20H10V4Z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 4H14V20H18V4Z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
                 ),
                 array(
+                    'name' => 'quotes',
                     'keys' => 'quotes',
                     'svg' => '<svg class="ghostkit-svg-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M19.0559 8.98169L18.3068 9.01853L18.3345 9.58207L18.8816 9.71115L18.882 9.71125L18.8821 9.71127L18.8828 9.71142L18.8832 9.71153L18.8838 9.71169L18.9005 9.71597C18.9169 9.72027 18.9436 9.72749 18.9793 9.73788C19.0509 9.75871 19.1579 9.79208 19.2902 9.83996C19.5561 9.93623 19.9163 10.0883 20.2925 10.3099C21.0557 10.7594 21.8049 11.4448 22.0727 12.4589C22.7004 14.8354 21.5706 16.8012 20.0384 17.6882C18.1434 18.7851 15.8144 18.2036 14.6501 16.5661C13.4273 14.8463 13.5988 12.6111 14.2852 11.0023C15.2957 8.63396 17.0176 7.32259 18.5045 6.59626C18.7223 6.48989 18.9347 6.39629 19.1385 6.31403C18.894 6.69152 18.7197 7.06284 18.5964 7.40463C18.4368 7.84696 18.364 8.23533 18.3312 8.51874C18.3148 8.6607 18.3083 8.77726 18.3061 8.8623C18.305 8.90486 18.305 8.93965 18.3053 8.9659C18.3055 8.97903 18.3058 8.99005 18.306 8.99884L18.3065 9.01038L18.3067 9.01488L18.3067 9.01681L18.3068 9.0177C18.3068 9.01812 18.3068 9.01853 19.0559 8.98169Z" stroke="currentColor" stroke-width="1.5"/><path d="M7.05592 8.98169L6.30682 9.01853L6.33454 9.58207L6.88162 9.71115L6.882 9.71125L6.88211 9.71127L6.88276 9.71142L6.88318 9.71153L6.88382 9.71169L6.90049 9.71597C6.9169 9.72027 6.94362 9.72749 6.97934 9.73788C7.05088 9.75871 7.1579 9.79208 7.29016 9.83996C7.55614 9.93623 7.91628 10.0883 8.29252 10.3099C9.05575 10.7594 9.80492 11.4448 10.0727 12.4589C10.7004 14.8354 9.57062 16.8012 8.0384 17.6882C6.14337 18.7851 3.81435 18.2036 2.65011 16.5661C1.42728 14.8463 1.59883 12.6111 2.28521 11.0023C3.29567 8.63396 5.01759 7.32259 6.50454 6.59626C6.72231 6.48989 6.93466 6.39629 7.13845 6.31403C6.894 6.69152 6.7197 7.06284 6.5964 7.40463C6.43683 7.84696 6.36403 8.23533 6.33124 8.51874C6.31481 8.6607 6.30832 8.77726 6.30611 8.8623C6.30501 8.90486 6.30498 8.93965 6.30533 8.9659C6.3055 8.97903 6.30577 8.99005 6.30605 8.99884L6.30646 9.01038L6.30665 9.01488L6.30674 9.01681L6.30678 9.0177C6.3068 9.01812 6.30682 9.01853 7.05592 8.98169Z" stroke="currentColor" stroke-width="1.5"/></svg>',
                 ),
                 array(
+                    'name' => 'quotes-fill',
                     'keys' => 'quotes,fill',
                     'svg' => '<svg class="ghostkit-svg-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M13.5954 10.708C15.7931 5.55696 21.1071 5 21.1071 5L21.3565 5.16714C18.945 6.72641 19.0559 8.98169 19.0559 8.98169C19.0559 8.98169 22.1211 9.70495 22.7979 12.2673C23.5186 14.996 22.2158 17.2944 20.4141 18.3373C18.1801 19.6305 15.4248 18.9499 14.0389 17.0008C12.6134 14.996 12.8469 12.4623 13.5954 10.708Z" fill="currentColor"/><path d="M1.59537 10.708C3.79305 5.55696 9.10709 5 9.10709 5L9.35651 5.16714C6.945 6.72641 7.05592 8.98169 7.05592 8.98169C7.05592 8.98169 10.1211 9.70495 10.7979 12.2673C11.5186 14.996 10.2158 17.2944 8.41413 18.3373C6.18005 19.6305 3.42475 18.9499 2.03887 17.0008C0.61344 14.996 0.846929 12.4623 1.59537 10.708Z" fill="currentColor"/></svg>',
+                ),
+                array(
+                    'name' => 'circle',
+                    'keys' => 'circle,point',
+                    'svg' => '<svg class="ghostkit-svg-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M16.7813 9.75C16.7813 7.10939 14.6406 4.96875 12 4.96875C9.35939 4.96875 7.21875 7.10939 7.21875 9.75C7.21875 12.3906 9.35939 14.5312 12 14.5312C14.6406 14.5312 16.7813 12.3906 16.7813 9.75Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.15625 18C10.6023 19.25 13.3977 19.25 15.8437 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
                 ),
                 array(
                     'keys' => 'spinner,loading',
@@ -11076,3 +11306,41 @@ class GhostKit_Icons_List {
 }
 
 new GhostKit_Icons_List();
+
+/**
+ * Fills the empty elements that blocks save for registered icon names.
+ *
+ * Only real elements count: the same text inside an attribute, a comment, or a textarea stays as it is.
+ */
+class GhostKit_Icon_Placeholders extends WP_HTML_Tag_Processor {
+    /**
+     * Put the SVG of its icon into every placeholder and drop the name attribute.
+     *
+     * @return string
+     */
+    public function fill() {
+        while ( $this->next_tag() ) {
+            $name = $this->get_attribute( 'data-ghostkit-icon' );
+
+            if (
+                ! is_string( $name ) ||
+                ! preg_match( '/^[a-z0-9](?:[a-z0-9_-]*[a-z0-9])?\/[a-z0-9](?:[a-z0-9_-]*[a-z0-9])?$/', $name ) ||
+                ! $this->set_bookmark( 'icon' )
+            ) {
+                continue;
+            }
+
+            $opener = $this->bookmarks['icon'];
+            $closer = '</' . strtolower( $this->get_tag() ) . '>';
+            $tag    = preg_replace( '/\sdata-ghostkit-icon="' . preg_quote( $name, '/' ) . '"/', '', substr( $this->html, $opener->start, $opener->length ), 1, $removed );
+
+            if ( 1 !== $removed || strtolower( substr( $this->html, $opener->start + $opener->length, strlen( $closer ) ) ) !== $closer ) {
+                continue;
+            }
+
+            $this->lexical_updates[] = new WP_HTML_Text_Replacement( $opener->start, $opener->length, $tag . GhostKit_Icons_List::get_icon_svg( $name ) );
+        }
+
+        return $this->get_updated_html();
+    }
+}

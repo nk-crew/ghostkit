@@ -351,9 +351,11 @@ if ( ! class_exists( 'GhostKit' ) ) :
 				return $settings;
 			}
 
+			// A turned-off pack can be registered for published icons, but is not offered for new ones.
+			$pattern    = GhostKit_Icons_List::is_pack_offered() ? '/^(core|ghostkit)\//' : '/^core\//';
 			$core_icons = array();
-			foreach ( WP_Icons_Registry::get_instance()->get_registered_icons( 'core/' ) as $icon ) {
-				if ( strpos( $icon['name'], 'core/' ) === 0 && ! empty( $icon['content'] ) ) {
+			foreach ( WP_Icons_Registry::get_instance()->get_registered_icons() as $icon ) {
+				if ( preg_match( $pattern, $icon['name'] ) && ! empty( $icon['content'] ) ) {
 					$core_icons[ $icon['name'] ] = $icon['content'];
 				}
 			}

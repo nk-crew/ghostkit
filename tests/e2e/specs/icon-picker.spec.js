@@ -325,8 +325,9 @@ test.describe('icon picker', () => {
 		await expect(textarea).toBeAttached();
 
 		// The grid keeps at least a row of icons instead of collapsing to nothing.
+		// It scrolls to the selected default icon, so that row is the one in view.
 		await expect(
-			popover.getByRole('listbox').getByRole('option').first()
+			popover.getByRole('listbox').getByRole('option', { selected: true })
 		).toBeInViewport({
 			ratio: 1,
 		});
@@ -652,7 +653,12 @@ test.describe('standalone Icon transition', () => {
 			const overrides = [
 				{},
 				{ icon: '%3Csvg%3E' },
-				{ icon: block.attributes.icon.replace('12.5', '12.6') },
+				{
+					icon: block.attributes.icon.replace(
+						/(d%3D%22\D*)(\d)/,
+						(match, prefix, digit) => prefix + ((+digit + 1) % 10)
+					),
+				},
 				{ url: '#details' },
 				{ backgroundGradient: 'linear-gradient(red, blue)' },
 				{ ghostkit: { customCSS: 'color: red' } },
@@ -704,5 +710,338 @@ test.describe('standalone Icon transition', () => {
 			editor.canvas.locator('.wp-block-icon svg path')
 		).toHaveAttribute('d', native.path);
 		await expect(editor.canvas.locator('.ghostkit-icon')).toHaveCount(0);
+	});
+});
+
+test.describe('registered icons', () => {
+	test.beforeAll(async ({ requestUtils }) => {
+		await requestUtils.activatePlugin(
+			process.env.CORE ? 'ghost-kit-pro' : 'ghost-kit'
+		);
+	});
+
+	test.afterAll(async ({ requestUtils }) => {
+		await requestUtils.deleteAllPosts();
+	});
+
+	test('blocks saved with the old default icons stay valid and keep their markup', async ({
+		admin,
+		editor,
+		page,
+		requestUtils,
+	}) => {
+		await admin.createNewPost({ showWelcomeGuide: false });
+
+		// Gutenberg omits attributes equal to their default, so blocks saved with the old SVG default have no icon attribute.
+		const blocks = await page.evaluate(() => {
+			const { createBlock, getBlockType, serialize } = window.wp.blocks;
+			const named = window.ghostkitVariables.namedIcons;
+
+			return [
+				'ghostkit/alert',
+				'ghostkit/carousel',
+				'ghostkit/icon',
+				'ghostkit/icon-box',
+				'ghostkit/testimonial',
+				'ghostkit/video',
+			].map((name) => {
+				const attributes = {};
+				const omitted = [];
+
+				Object.entries(getBlockType(name).attributes).forEach(
+					([key, { default: value }]) => {
+						if (named[value]) {
+							attributes[key] = encodeURIComponent(named[value]);
+							omitted.push(key);
+						}
+					}
+				);
+
+				const markup = serialize(createBlock(name, attributes));
+				const start = markup.indexOf(' {');
+				const end = markup.indexOf('} -->') + 1;
+				const comment = JSON.parse(markup.slice(start + 1, end));
+				for (const key of omitted) {
+					delete comment[key];
+				}
+
+				return {
+					name,
+					omitted,
+					content:
+						markup.slice(0, start) +
+						(Object.keys(comment).length
+							? ` ${JSON.stringify(comment)}`
+							: '') +
+						markup.slice(end),
+				};
+			});
+		});
+
+		expect(blocks.every(({ omitted }) => omitted.length)).toBe(true);
+
+		const post = await requestUtils.createPost({
+			title: 'Old default icons',
+			status: 'publish',
+			content: blocks.map(({ content }) => content).join('\n\n'),
+		});
+
+		await admin.editPost(post.id);
+		await expect
+			.poll(() =>
+				page.evaluate(() =>
+					window.wp.data
+						.select('core/block-editor')
+						.getBlocks()
+						.map((block) => [block.name, block.isValid])
+				)
+			)
+			.toEqual(blocks.map(({ name }) => [name, true]));
+
+		const saved = await page.evaluate(() =>
+			window.wp.blocks.serialize(
+				window.wp.data.select('core/block-editor').getBlocks()
+			)
+		);
+		expect(saved).not.toContain('data-ghostkit-icon');
+		expect(saved).toContain('ghostkit-svg-icon');
+	});
+
+	test('new blocks show their default icons in the canvas and the sidebar', async ({
+		admin,
+		editor,
+		page,
+	}) => {
+		for (const [name, inCanvas] of [
+			['ghostkit/alert', true],
+			['ghostkit/carousel', false],
+			['ghostkit/icon', true],
+			['ghostkit/icon-box', true],
+			['ghostkit/testimonial', true],
+			['ghostkit/video', true],
+		]) {
+			await admin.createNewPost({ showWelcomeGuide: false });
+			await editor.insertBlock({ name });
+			await editor.openDocumentSettingsSidebar();
+
+			const previews = editor.canvas.locator(
+				`[data-type="${name}"] .ghostkit-component-icon-picker-preview`
+			);
+			const toggles = page.locator(
+				'.block-editor-block-inspector .ghostkit-component-icon-picker-toggle-indicator'
+			);
+
+			if (inCanvas) {
+				await expect(previews.first(), name).toBeVisible();
+			}
+			await expect(toggles.first(), name).toBeVisible();
+
+			// The video loading icon is a CSS spinner, not an SVG.
+			for (const icon of [
+				...(await previews.all()),
+				...(await toggles.all()),
+			]) {
+				await expect(
+					icon.locator('svg, .ghostkit-icon-spinner'),
+					name
+				).toBeVisible();
+			}
+		}
+	});
+
+	test('a new block stores a registered icon name and shows it in the editor and on the site', async ({
+		admin,
+		editor,
+		page,
+	}) => {
+		await admin.createNewPost({
+			title: 'Registered icons',
+			showWelcomeGuide: false,
+		});
+		await editor.insertBlock({ name: 'ghostkit/alert' });
+
+		expect(
+			await page.evaluate(
+				() =>
+					window.wp.data
+						.select('core/block-editor')
+						.getSelectedBlock().attributes.icon
+			)
+		).toBe('ghostkit/alert');
+		await expect(
+			editor.canvas.locator('.ghostkit-alert-icon svg.ghostkit-svg-icon')
+		).toBeVisible();
+
+		const paintOf = (path) => {
+			const style = window.getComputedStyle(path);
+
+			return {
+				fill: style.fill !== 'none',
+				stroke: style.stroke !== 'none',
+			};
+		};
+		const registryIcon = await page.evaluate(() =>
+			window.wp.apiFetch({ path: '/wp/v2/icons/core/plus' }).then(
+				(icon) => icon.content,
+				() => null
+			)
+		);
+		const hasRegistry = !!registryIcon;
+
+		// What the registry SVG paints on its own, without any page styles.
+		let registryPaint;
+		if (hasRegistry) {
+			const raw = await page.context().newPage();
+			await raw.setContent(registryIcon);
+			registryPaint = await raw.locator('path').first().evaluate(paintOf);
+			await raw.close();
+		}
+
+		if (hasRegistry) {
+			await editor.openDocumentSettingsSidebar();
+			await page
+				.locator(
+					'.block-editor-block-inspector .ghostkit-component-icon-picker-toggle'
+				)
+				.click();
+
+			const popover = page.locator(
+				'.ghostkit-component-icon-picker-content'
+			);
+			await popover.getByRole('searchbox').fill('core/plus');
+			await popover
+				.getByRole('listbox')
+				.getByRole('option', { name: 'Plus', exact: true })
+				.click();
+			await page.keyboard.press('Escape');
+
+			expect(
+				await page.evaluate(
+					() =>
+						window.wp.data
+							.select('core/block-editor')
+							.getSelectedBlock().attributes.icon
+				)
+			).toBe('core/plus');
+
+			// Editor buttons style the root SVG of the toggle, the shapes keep the registry paint.
+			expect(
+				await page
+					.locator(
+						'.block-editor-block-inspector .ghostkit-component-icon-picker-toggle-indicator svg path'
+					)
+					.first()
+					.evaluate(paintOf)
+			).toEqual(registryPaint);
+		}
+
+		const name = hasRegistry ? 'core/plus' : 'ghostkit/alert';
+		await expect(
+			editor.canvas.locator('.ghostkit-alert-icon svg path').first()
+		).toBeVisible();
+
+		const postId = await editor.publishPost();
+		await page.goto(`/?p=${postId}`);
+
+		const icon = page.locator('.ghostkit-alert-icon');
+		await expect(
+			icon.locator('svg.ghostkit-svg-icon path').first()
+		).toBeAttached();
+		if (hasRegistry) {
+			expect(
+				await icon.locator('svg path').first().evaluate(paintOf)
+			).toEqual(registryPaint);
+		}
+		await expect(icon).not.toHaveAttribute('data-ghostkit-icon', name);
+
+		await page.goto(`/wp-admin/post.php?post=${postId}&action=edit`);
+		await expect
+			.poll(() =>
+				page.evaluate(() =>
+					window.wp.data
+						.select('core/block-editor')
+						.getBlocks()
+						.map((block) => [block.attributes.icon, block.isValid])
+				)
+			)
+			.toEqual([[name, true]]);
+		await expect(
+			editor.canvas.locator('.ghostkit-alert-icon svg path').first()
+		).toBeVisible();
+	});
+
+	test('Ghost Kit icons are registered for the WordPress Icon block', async ({
+		admin,
+		page,
+	}) => {
+		await admin.createNewPost({ showWelcomeGuide: false });
+
+		const { routes } = await page.evaluate(() =>
+			window.wp.apiFetch({ path: '/' })
+		);
+		test.skip(
+			!routes['/wp/v2/icon-collections'],
+			'WordPress has no icon collections'
+		);
+
+		const names = await page.evaluate(() =>
+			window.wp
+				.apiFetch({ path: '/wp/v2/icons?collection=ghostkit' })
+				.then((icons) => icons.map((icon) => icon.name))
+		);
+
+		expect(names).toContain('ghostkit/alert');
+		expect(names).toContain('ghostkit/star-fill');
+	});
+
+	test('the list icon style keeps the SVG of a picked icon', async ({
+		editor,
+		admin,
+		page,
+	}) => {
+		await admin.createNewPost({ showWelcomeGuide: false });
+		await editor.insertBlock({
+			name: 'core/list',
+			attributes: { className: 'is-style-icon' },
+			innerBlocks: [
+				{ name: 'core/list-item', attributes: { content: 'Item' } },
+			],
+		});
+		await page.evaluate(() => {
+			const list = window.wp.data
+				.select('core/block-editor')
+				.getBlocks()
+				.find((block) => block.name === 'core/list');
+
+			window.wp.data
+				.dispatch('core/block-editor')
+				.selectBlock(list.clientId);
+		});
+		await editor.openDocumentSettingsSidebar();
+		await page
+			.locator('.block-editor-block-inspector')
+			.getByRole('tab', { name: 'Settings' })
+			.click();
+		await page
+			.locator(
+				'.block-editor-block-inspector .ghostkit-component-icon-picker-toggle'
+			)
+			.click();
+
+		const popover = page.locator('.ghostkit-component-icon-picker-content');
+		await popover.getByRole('searchbox').fill('heart');
+		await popover
+			.getByRole('listbox')
+			.getByRole('option', { name: 'Heart', exact: true })
+			.first()
+			.click();
+
+		const icon = await page.evaluate(() =>
+			decodeURIComponent(
+				window.wp.data.select('core/block-editor').getSelectedBlock()
+					.attributes.ghostkitListIcon
+			)
+		);
+		expect(icon).toMatch(/^<svg/);
 	});
 });

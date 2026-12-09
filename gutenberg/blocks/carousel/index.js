@@ -1,5 +1,6 @@
 import getIcon from '../../utils/get-icon';
 import metadata from './block.json';
+import deprecated from './deprecated';
 import edit from './edit';
 import save from './save';
 
@@ -65,4 +66,5 @@ export const settings = {
 	},
 	edit,
 	save,
+	deprecated,
 };

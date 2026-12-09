@@ -2,6 +2,7 @@ import { createBlock, getBlockType, hasBlockSupport } from '@wordpress/blocks';
 import { select } from '@wordpress/data';
 import { addFilter } from '@wordpress/hooks';
 
+import isIconName from '../../components/icon-picker/icon-name';
 import { maybeDecode, maybeEncode } from '../../utils/encode-decode';
 
 const nativeIcon = 'core/icon';
@@ -84,9 +85,23 @@ function getSvgSignature(markup, defaultFill) {
 }
 
 function getRegisteredIcon(icon) {
-	const signature = getSvgSignature(maybeDecode(icon), 'black');
+	const decoded = maybeDecode(icon);
 	const registry = window.ghostkitCoreIcons;
-	if (!signature || !registry) {
+	if (!registry) {
+		return;
+	}
+
+	const named = isIconName(decoded)
+		? decoded
+		: Object.keys(window.GHOSTKIT?.namedIcons || {}).find(
+				(name) => window.GHOSTKIT.namedIcons[name] === decoded
+			);
+	if (named) {
+		return registry[named] ? named : undefined;
+	}
+
+	const signature = getSvgSignature(decoded, 'black');
+	if (!signature) {
 		return;
 	}
 

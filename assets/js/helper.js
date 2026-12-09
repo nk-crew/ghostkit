@@ -22,6 +22,7 @@ const {
 	googleReCaptchaAPISecretKey,
 
 	icons,
+	namedIcons,
 	shapes,
 	fonts,
 	customTypographyList,
@@ -76,6 +77,7 @@ const GHOSTKIT = {
 	googleReCaptchaAPISecretKey,
 
 	icons,
+	namedIcons,
 	shapes,
 	fonts,
 	customTypographyList,
