@@ -6,7 +6,7 @@
 * Requires at least: 6.6
 * Tested up to: 7.2
 * Requires PHP: 8.3
-* Stable tag: 3.9.2
+* Stable tag: 4.0.0
 * License: GPLv2 or later
 * License URI: <http://www.gnu.org/licenses/gpl-2.0.html>
 
@@ -74,7 +74,7 @@ Ghost Kit also ships blocks for the things core still leaves out. Every one of t
 
 * [Advanced Columns](https://www.ghostkit.io/docs/blocks/advanced-columns/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=blocks), a twelve column responsive grid with visual size and order controls
 * [Accordion](https://www.ghostkit.io/docs/blocks/accordion/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=blocks) (use the WordPress Accordion block for new content on WordPress 6.9 and later), [Tabs](https://www.ghostkit.io/docs/blocks/tabs/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=blocks), [Toggle Content](https://www.ghostkit.io/docs/blocks/toggle-content/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=blocks)
-* [Alert](https://www.ghostkit.io/docs/blocks/alert/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=blocks), [Icon](https://www.ghostkit.io/docs/blocks/icon/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=blocks), [Number Box](https://www.ghostkit.io/docs/blocks/number-box/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=blocks), [Progress](https://www.ghostkit.io/docs/blocks/progress/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=blocks), [Countdown](https://www.ghostkit.io/docs/blocks/countdown/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=blocks)
+* [Alert](https://www.ghostkit.io/docs/blocks/alert/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=blocks), [Icon Box](https://www.ghostkit.io/docs/blocks/icon-box/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=blocks), [Number Box](https://www.ghostkit.io/docs/blocks/number-box/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=blocks), [Progress](https://www.ghostkit.io/docs/blocks/progress/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=blocks), [Countdown](https://www.ghostkit.io/docs/blocks/countdown/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=blocks)
 * [Button](https://www.ghostkit.io/docs/blocks/button/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=blocks), [Circle Button](https://www.ghostkit.io/docs/blocks/circle-button/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=blocks), [Divider](https://www.ghostkit.io/docs/blocks/divider/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=blocks), [Shape Divider](https://www.ghostkit.io/docs/blocks/shape-divider/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=blocks)
 * [Video](https://www.ghostkit.io/docs/blocks/video/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=blocks), [GIF](https://www.ghostkit.io/docs/blocks/gif/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=blocks), [Image Compare](https://www.ghostkit.io/docs/blocks/image-compare/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=blocks), [Image Scroller](https://www.ghostkit.io/docs/blocks/image-scroller/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=blocks), [Magnifying Image](https://www.ghostkit.io/docs/blocks/magnifying-image/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=blocks), [Carousel](https://www.ghostkit.io/docs/blocks/carousel/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=blocks), [Marquee](https://www.ghostkit.io/docs/blocks/marquee/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=blocks)
 * [Contact Form](https://www.ghostkit.io/docs/blocks/form/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=blocks), [Google Maps](https://www.ghostkit.io/docs/blocks/google-maps/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=blocks), [Pricing Table](https://www.ghostkit.io/docs/blocks/pricing-table/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=blocks), [Testimonial](https://www.ghostkit.io/docs/blocks/testimonial/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=blocks), [Table of Contents](https://www.ghostkit.io/docs/blocks/table-of-contents/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=blocks)
@@ -188,6 +188,17 @@ Yes, and it carries WPML compatibility for block content.
 6. Transform: translate, scale and rotate a block, in 2D or 3D
 
 ## Changelog ##
+
+= 4.0.0 - Dec 9, 2026 =
+
+* removed Ghost Kit Templates in favor of WordPress Patterns. Your saved templates are copied into My Patterns as unsynced patterns, templates from your theme appear in the pattern inserter, and the remote template library is no longer available. Content already on your pages stays as it is
+* deprecated the Accordion block when the WordPress Accordion block is available (WordPress 6.9 and later) and added a Transform option to convert an accordion to it
+* deprecated Ghost Kit Tabs when WordPress Tabs are available and added a toolbar action to convert compatible tabs on WordPress 7.2 and later
+* deprecated the standalone Icon block when the WordPress Icon block is available and added a Transform option to convert an icon WordPress can draw the same way
+* added fonts from the WordPress Font Library to the typography font picker
+* changed Ghost Kit blocks to use icons from the WordPress icon library. The icon picker lists the WordPress icons next to the Ghost Kit and FontAwesome ones, and the Ghost Kit icons are also available in the WordPress Icon block
+* changed classic themes to load the styles of Ghost Kit blocks only on pages that use them
+* fixed a stored XSS vulnerability in the editor icon preview
 
 = 3.9.2 - Nov 26, 2026 =
 
@@ -496,58 +507,10 @@ ghostkit: {
 * changed ProNote component in Reveal effect to collapsed version to not overwhelm effect settings panel
 * changed Spring transition defaults
 
-= 3.1.0 - Nov 12, 2023 =
-
-> Deprecated changes:
-
-* completely reworked block extensions. If you used extensions for your custom blocks, using custom JS, you will need to change it, as an API changed.
-* deprecated Templates extension and will be hidden if there are no custom templates available. It is recommended to use Patterns feature instead
-
-Changes:
-
-* added Effects extension
-  * Reveal effects
-  * Loop, Scroll, Mouse Press, Mouse Hover, Mouse Move effects (for Pro users)
-* added Custom CSS extension:
-  * Opacity
-  * Overflow
-  * Clip Path
-  * Cursor
-  * User Select
-  * Transition (for Pro users)
-  * Custom styles
-* added Transform extension (for Pro users)
-* added Custom Attributes extension (for Pro users)
-  * possibility to add custom HTML attributes, something like `data-speed="5"`
-* added more Position extension tools:
-  * Width and Height
-  * Min/Max Width and Height
-* added possibility to copy and paste extensions to blocks
-* added Icon block
-* added Fade Edges option to Carousel block
-* added Radio style to Tabs block
-* added Responsive toggle to editor toolbar with all available Ghost Kit Breakpoints
-* added Responsive toggle to block controls
-* improved Icon Picker UI
-* improved Video block settings
-* updated FontAwesome icons and Google Fonts
-* changed old attributes to new `ghostkit`
-  * ghostkitId → ghostkit.id
-  * ghostkitStyles → ghostkit.styles
-  * ghostkitClassname → removed
-* changed Shape Divider block to flex
-* fixed Image Compare on touch screens
-* fixed Tabs block active tab in editor
-* fixed usage of custom db prefix to get saved typography settings
-
-= 3.0.2 - Sep 28, 2023 =
-
-* fixed form with recaptcha JS submit error
-* fixed Typography Select control dropdown position when placed inside Modal
-* fixed custom styles background processing error
-
-= 3.0.1 - Sep 27, 2023 =
-
-* fixed rare error on some operating systems, which does not contain the GLOB_BRACE constant
-
 Further changelog entries can be found in the [CHANGELOG.md](https://github.com/nk-crew/ghostkit/blob/master/CHANGELOG.md) file.
+
+## Upgrade Notice ##
+
+= 4.0.0 =
+
+Major release. Ghost Kit Templates move to WordPress Patterns, and the Accordion, Tabs and Icon blocks can be converted to the WordPress blocks. Back up your site before updating.

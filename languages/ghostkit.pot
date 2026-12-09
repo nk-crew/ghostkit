@@ -2,48 +2,49 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Ghost Kit 3.9.2\n"
+"Project-Id-Version: Ghost Kit 4.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/nk-o/ghostkit/issues\n"
 "Last-Translator: nK\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-26T11:07:09+00:00\n"
+"POT-Creation-Date: 2026-12-09T05:15:21+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"X-Generator: WP-CLI 2.9.0\n"
+"X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: ghostkit\n"
 
 #. Plugin Name of the plugin
-#: class-ghost-kit.php
-#: class-ghost-kit.php:226
+#: class-ghost-kit.php:3
+#: class-ghost-kit.php:227
 #: settings/index.php:134
 #: settings/index.php:135
 #: gutenberg/extend/block-actions-copy-paste/index.js:73
-#: gutenberg/plugins/ghostkit/index.js:37
-#: gutenberg/plugins/ghostkit/index.js:43
+#: gutenberg/plugins/ghostkit/index.js:36
+#: gutenberg/plugins/ghostkit/index.js:42
 #: settings/containers/container.js:109
 msgid "Ghost Kit"
 msgstr ""
 
 #. Plugin URI of the plugin
 #. Author URI of the plugin
-#: class-ghost-kit.php
+#: class-ghost-kit.php:6
+#: class-ghost-kit.php:8
 msgid "https://www.ghostkit.io/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=byline"
 msgstr ""
 
 #. Description of the plugin
-#: class-ghost-kit.php
+#: class-ghost-kit.php:4
 msgid "Animate WordPress blocks with reveal, scroll, mouse and loop effects."
 msgstr ""
 
 #. Author of the plugin
-#: class-ghost-kit.php
+#: class-ghost-kit.php:7
 msgid "Ghost Kit Team"
 msgstr ""
 
-#: class-ghost-kit.php:478
-#: settings/index.php:200
+#: class-ghost-kit.php:509
+#: settings/index.php:190
 msgid "Go Pro"
 msgstr ""
 
@@ -53,6 +54,7 @@ msgstr ""
 
 #. translators: %s - Plugin name.
 #: classes/class-ask-review.php:78
+#, php-format
 msgid "Hey, we noticed you've been using %s for more than two weeks now - that's awesome!"
 msgstr ""
 
@@ -82,78 +84,66 @@ msgstr ""
 msgid "This version of Ghost Kit is too old to run next to Ghost Kit Pro. We've automatically deactivated Ghost Kit."
 msgstr ""
 
-#: classes/class-fonts.php:321
+#: classes/class-fonts.php:322
 msgid "Default Fonts Site"
 msgstr ""
 
-#: classes/class-fonts.php:378
-#: gutenberg/components/typography/index.js:280
+#: classes/class-fonts.php:407
+msgid "Font Library"
+msgstr ""
+
+#: classes/class-fonts.php:464
+#: gutenberg/components/typography/index.js:303
 msgid "Google Fonts"
 msgstr ""
 
-#: classes/class-rest.php:252
-#: classes/class-rest.php:265
-#: classes/class-rest.php:368
-#: classes/class-rest.php:381
-#: classes/class-rest.php:394
-#: classes/class-rest.php:407
-#: classes/class-rest.php:420
-#: classes/class-rest.php:433
-#: classes/class-rest.php:446
-#: classes/class-rest.php:459
-#: classes/class-rest.php:472
+#: classes/class-rest.php:230
+#: classes/class-rest.php:243
+#: classes/class-rest.php:308
+#: classes/class-rest.php:321
+#: classes/class-rest.php:334
+#: classes/class-rest.php:347
+#: classes/class-rest.php:360
+#: classes/class-rest.php:373
+#: classes/class-rest.php:386
+#: classes/class-rest.php:399
+#: classes/class-rest.php:412
 msgid "User don't have permissions to change options."
 msgstr ""
 
-#: classes/class-rest.php:278
+#: classes/class-rest.php:256
 msgid "User don't have permissions to change Customizer options."
 msgstr ""
 
-#: classes/class-rest.php:296
+#: classes/class-rest.php:274
 msgid "User don't have permissions to read this image."
 msgstr ""
 
-#: classes/class-rest.php:330
-msgid "User don't have permissions to read templates."
-msgstr ""
-
-#: classes/class-rest.php:354
-msgid "User don't have permissions to read this template."
-msgstr ""
-
-#: classes/class-rest.php:490
+#: classes/class-rest.php:430
 msgid "Custom fonts not found."
 msgstr ""
 
-#: classes/class-rest.php:529
+#: classes/class-rest.php:469
 msgid "Options not found."
 msgstr ""
 
-#: classes/class-rest.php:548
+#: classes/class-rest.php:488
 msgid "Provide image ID."
 msgstr ""
 
-#: classes/class-rest.php:602
+#: classes/class-rest.php:542
 msgid "Image not found."
 msgstr ""
 
-#: classes/class-rest.php:1006
-msgid "Invalid template ID."
-msgstr ""
-
-#: classes/class-rest.php:1082
-msgid "Template data not found."
-msgstr ""
-
-#: classes/class-rest.php:1097
+#: classes/class-rest.php:747
 msgid "Custom code not found."
 msgstr ""
 
-#: classes/class-rest.php:1120
+#: classes/class-rest.php:770
 msgid "User don't have permissions to change custom JavaScript."
 msgstr ""
 
-#: classes/class-rest.php:1159
+#: classes/class-rest.php:809
 msgid "Typography not found."
 msgstr ""
 
@@ -254,119 +244,39 @@ msgstr ""
 msgid "Arrow Curve"
 msgstr ""
 
-#: classes/class-templates.php:96
-msgctxt "Post Type General Name"
-msgid "Templates"
-msgstr ""
-
-#: classes/class-templates.php:97
-msgctxt "Post Type Singular Name"
-msgid "Template"
-msgstr ""
-
-#: classes/class-templates.php:98
-#: classes/class-templates.php:100
-#: settings/index.php:191
-#: gutenberg/plugins/ghostkit/index.js:81
-#: gutenberg/plugins/templates/index.js:169
-#: gutenberg/plugins/templates/index.js:716
-msgid "Templates"
-msgstr ""
-
-#: classes/class-templates.php:99
-msgid "Parent Template"
-msgstr ""
-
-#: classes/class-templates.php:101
-msgid "View Template"
-msgstr ""
-
-#: classes/class-templates.php:102
-msgid "Add New Template"
-msgstr ""
-
-#: classes/class-templates.php:103
-msgid "Add New"
-msgstr ""
-
-#: classes/class-templates.php:104
-msgid "Edit Template"
-msgstr ""
-
-#: classes/class-templates.php:105
-msgid "Update Template"
-msgstr ""
-
-#: classes/class-templates.php:106
-msgid "Search Template"
-msgstr ""
-
-#: classes/class-templates.php:107
-msgid "Not Found"
-msgstr ""
-
-#: classes/class-templates.php:108
-msgid "Not found in Trash"
-msgstr ""
-
-#: classes/class-templates.php:137
-#: classes/class-templates.php:139
-msgid "Categories"
-msgstr ""
-
-#: classes/class-templates.php:164
-#: gutenberg/plugins/templates/index.js:205
-msgid "Templates Deprecated"
-msgstr ""
-
-#: classes/class-templates.php:168
-#: gutenberg/plugins/templates/index.js:207
-msgid "Please avoid using the Templates feature. It has been deprecated since Ghost Kit v3.1.0 and will be removed in future updates."
-msgstr ""
-
-#: classes/class-templates.php:172
-#: gutenberg/plugins/templates/index.js:212
-msgid "To create a block template, you can use the built-in WordPress feature named Patterns."
-msgstr ""
-
-#: classes/class-templates.php:176
-#: gutenberg/plugins/templates/index.js:224
-msgid "Read About Patterns"
-msgstr ""
-
-#: classes/class-typography.php:229
+#: classes/class-typography.php:237
 msgid "Body"
 msgstr ""
 
-#: classes/class-typography.php:249
+#: classes/class-typography.php:257
 msgid "Buttons"
 msgstr ""
 
-#: classes/class-typography.php:269
+#: classes/class-typography.php:277
 msgid "Headings"
 msgstr ""
 
-#: classes/class-typography.php:288
+#: classes/class-typography.php:296
 msgid "H1"
 msgstr ""
 
-#: classes/class-typography.php:306
+#: classes/class-typography.php:314
 msgid "H2"
 msgstr ""
 
-#: classes/class-typography.php:324
+#: classes/class-typography.php:332
 msgid "H3"
 msgstr ""
 
-#: classes/class-typography.php:342
+#: classes/class-typography.php:350
 msgid "H4"
 msgstr ""
 
-#: classes/class-typography.php:360
+#: classes/class-typography.php:368
 msgid "H5"
 msgstr ""
 
-#: classes/class-typography.php:378
+#: classes/class-typography.php:386
 msgid "H6"
 msgstr ""
 
@@ -399,6 +309,7 @@ msgstr ""
 
 #. translators: %s - redirect link.
 #: gutenberg/blocks/form/block.php:336
+#, php-format
 msgid "Your form is successfully submitted. Redirecting to %s..."
 msgstr ""
 
@@ -465,6 +376,7 @@ msgstr ""
 
 #. translators: %2$s - current page link.
 #: gutenberg/blocks/form/mail-template/index.php:319
+#, php-format
 msgid "This e-mail was sent from a contact form on %1$s. (%2$s)"
 msgstr ""
 
@@ -474,21 +386,20 @@ msgid "Table of Contents"
 msgstr ""
 
 #: settings/index.php:147
-#: gutenberg/plugins/templates/index.js:267
 #: settings/pages/index.js:14
 msgid "Blocks"
 msgstr ""
 
 #: settings/index.php:154
-#: gutenberg/components/icon-picker/index.js:241
+#: gutenberg/components/icon-picker/index.js:315
 #: settings/pages/index.js:18
 msgid "Icons"
 msgstr ""
 
 #: settings/index.php:161
-#: gutenberg/plugins/ghostkit/index.js:56
-#: gutenberg/plugins/typography/index.js:853
-#: gutenberg/plugins/typography/index.js:1112
+#: gutenberg/plugins/ghostkit/index.js:55
+#: gutenberg/plugins/typography/index.js:891
+#: gutenberg/plugins/typography/index.js:1150
 #: settings/pages/index.js:22
 msgid "Typography"
 msgstr ""
@@ -506,7 +417,7 @@ msgstr ""
 #: settings/index.php:182
 #: gutenberg/plugins/custom-code/index.js:71
 #: gutenberg/plugins/custom-code/index.js:366
-#: gutenberg/plugins/ghostkit/index.js:68
+#: gutenberg/plugins/ghostkit/index.js:67
 #: settings/pages/index.js:34
 msgid "CSS & JavaScript"
 msgstr ""
@@ -521,47 +432,59 @@ msgstr ""
 msgid "Write label…"
 msgstr ""
 
-#: gutenberg/blocks/accordion/edit.js:83
+#: gutenberg/blocks/accordion/edit.js:87
+msgid "Use the block toolbar to convert compatible Ghost Kit accordions to the WordPress Accordion block."
+msgstr ""
+
+#: gutenberg/blocks/accordion/edit.js:94
 msgid "Collapse one item only"
 msgstr ""
 
-#: gutenberg/blocks/accordion/edit.js:88
+#: gutenberg/blocks/accordion/edit.js:99
 msgid "Collapse Title HTML Element"
 msgstr ""
 
-#: gutenberg/blocks/accordion/edit.js:93
+#: gutenberg/blocks/accordion/edit.js:104
 msgid "Default (<div>)"
 msgstr ""
 
-#: gutenberg/blocks/accordion/edit.js:97
+#: gutenberg/blocks/accordion/edit.js:108
 msgid "<h1>"
 msgstr ""
 
-#: gutenberg/blocks/accordion/edit.js:101
+#: gutenberg/blocks/accordion/edit.js:112
 msgid "<h2>"
 msgstr ""
 
-#: gutenberg/blocks/accordion/edit.js:105
+#: gutenberg/blocks/accordion/edit.js:116
 msgid "<h3>"
 msgstr ""
 
-#: gutenberg/blocks/accordion/edit.js:109
+#: gutenberg/blocks/accordion/edit.js:120
 msgid "<h4>"
 msgstr ""
 
-#: gutenberg/blocks/accordion/edit.js:113
+#: gutenberg/blocks/accordion/edit.js:124
 msgid "<h5>"
 msgstr ""
 
-#: gutenberg/blocks/accordion/edit.js:117
+#: gutenberg/blocks/accordion/edit.js:128
 msgid "<h6>"
 msgstr ""
 
-#: gutenberg/blocks/accordion/edit.js:147
+#: gutenberg/blocks/accordion/edit.js:158
 msgid "Add Accordion Item"
 msgstr ""
 
-#: gutenberg/blocks/accordion/transforms.js:23
+#: gutenberg/blocks/accordion/index.js:16
+msgid "Deprecated. Use the WordPress Accordion block for new content."
+msgstr ""
+
+#: gutenberg/blocks/accordion/index.js:20
+msgid "Toggle the visibility of content across your project."
+msgstr ""
+
+#: gutenberg/blocks/accordion/transforms.js:159
 msgid "Accordion Item"
 msgstr ""
 
@@ -644,7 +567,7 @@ msgstr ""
 #: gutenberg/blocks/image-compare/edit.js:264
 #: gutenberg/blocks/lottie/edit.js:85
 #: gutenberg/blocks/progress/edit.js:140
-#: gutenberg/blocks/tabs/edit/inspector-controls.js:21
+#: gutenberg/blocks/tabs/edit/inspector-controls.js:36
 msgid "Hover"
 msgstr ""
 
@@ -654,7 +577,7 @@ msgstr ""
 #: gutenberg/blocks/image-compare/edit.js:554
 #: gutenberg/blocks/shape-divider/edit.js:308
 #: gutenberg/extend/frame/shadow/index.js:186
-#: gutenberg/style-variants/core-list/index.js:257
+#: gutenberg/style-variants/core-list/index.js:259
 msgid "Color"
 msgstr ""
 
@@ -984,7 +907,7 @@ msgstr ""
 #: gutenberg/blocks/counter-box/edit.js:320
 #: gutenberg/blocks/grid-column/edit.js:218
 #: gutenberg/blocks/grid-column/edit.js:245
-#: gutenberg/blocks/grid/edit.js:314
+#: gutenberg/blocks/grid/edit.js:307
 #: gutenberg/blocks/icon-box/edit.js:121
 #: gutenberg/blocks/icon-box/edit.js:270
 #: gutenberg/extend/position/distance/index.js:19
@@ -998,7 +921,7 @@ msgid "Number Alignment"
 msgstr ""
 
 #: gutenberg/blocks/counter-box/edit.js:154
-#: gutenberg/blocks/grid/edit.js:340
+#: gutenberg/blocks/grid/edit.js:333
 #: gutenberg/blocks/icon-box/edit.js:161
 #: gutenberg/blocks/image-compare/edit.js:293
 msgid "Start"
@@ -1006,15 +929,15 @@ msgstr ""
 
 #: gutenberg/blocks/counter-box/edit.js:159
 #: gutenberg/blocks/grid-column/edit.js:223
-#: gutenberg/blocks/grid/edit.js:319
-#: gutenberg/blocks/grid/edit.js:345
+#: gutenberg/blocks/grid/edit.js:312
+#: gutenberg/blocks/grid/edit.js:338
 #: gutenberg/blocks/icon-box/edit.js:168
 #: gutenberg/blocks/image-compare/edit.js:303
 msgid "Center"
 msgstr ""
 
 #: gutenberg/blocks/counter-box/edit.js:164
-#: gutenberg/blocks/grid/edit.js:350
+#: gutenberg/blocks/grid/edit.js:343
 #: gutenberg/blocks/icon-box/edit.js:175
 #: gutenberg/blocks/image-compare/edit.js:313
 msgid "End"
@@ -1596,6 +1519,7 @@ msgstr ""
 
 #. translators: %1$d: number of columns, %2$s: column width in percent.
 #: gutenberg/blocks/grid-column/edit.js:46
+#, js-format
 msgid "%1$d Column (%2$s)"
 msgid_plural "%1$d Columns (%2$s)"
 msgstr[0] ""
@@ -1611,7 +1535,7 @@ msgstr ""
 
 #: gutenberg/blocks/grid-column/edit.js:228
 #: gutenberg/blocks/grid-column/edit.js:249
-#: gutenberg/blocks/grid/edit.js:324
+#: gutenberg/blocks/grid/edit.js:317
 #: gutenberg/extend/position/distance/index.js:27
 #: gutenberg/extend/spacings/margin/index.js:27
 #: gutenberg/extend/spacings/padding/index.js:27
@@ -1676,48 +1600,52 @@ msgstr ""
 msgid "Install"
 msgstr ""
 
-#: gutenberg/blocks/grid/edit.js:154
+#: gutenberg/blocks/grid/edit.js:148
 msgid "Advanced Columns"
 msgstr ""
 
-#: gutenberg/blocks/grid/edit.js:155
+#: gutenberg/blocks/grid/edit.js:149
 msgid "Select one layout to get started."
 msgstr ""
 
-#: gutenberg/blocks/grid/edit.js:264
+#: gutenberg/blocks/grid/edit.js:257
 msgid "Content Vertical Start"
 msgstr ""
 
-#: gutenberg/blocks/grid/edit.js:270
+#: gutenberg/blocks/grid/edit.js:263
 msgid "Content Vertical Center"
 msgstr ""
 
-#: gutenberg/blocks/grid/edit.js:278
+#: gutenberg/blocks/grid/edit.js:271
 msgid "Content Vertical End"
 msgstr ""
 
-#: gutenberg/blocks/grid/edit.js:295
+#: gutenberg/blocks/grid/edit.js:288
 msgid "Columns"
 msgstr ""
 
-#: gutenberg/blocks/grid/edit.js:309
+#: gutenberg/blocks/grid/edit.js:302
 msgid "Vertical alignment"
 msgstr ""
 
-#: gutenberg/blocks/grid/edit.js:335
+#: gutenberg/blocks/grid/edit.js:328
 msgid "Horizontal alignment"
 msgstr ""
 
-#: gutenberg/blocks/grid/edit.js:355
+#: gutenberg/blocks/grid/edit.js:348
 msgid "Around"
 msgstr ""
 
-#: gutenberg/blocks/grid/edit.js:360
+#: gutenberg/blocks/grid/edit.js:353
 msgid "Space Between"
 msgstr ""
 
 #: gutenberg/blocks/icon-box/edit.js:154
 msgid "Icon Alignment"
+msgstr ""
+
+#: gutenberg/blocks/icon/edit.js:40
+msgid "Use the block toolbar to convert compatible Ghost Kit icons to the WordPress Icon block."
 msgstr ""
 
 #: gutenberg/blocks/icon/edit/block-controls.js:25
@@ -1756,6 +1684,14 @@ msgstr ""
 #: gutenberg/extend/position/width/index.js:32
 #: gutenberg/extend/position/width/index.js:42
 msgid "Width"
+msgstr ""
+
+#: gutenberg/blocks/icon/index.js:17
+msgid "Deprecated. Use the WordPress Icon block for new content."
+msgstr ""
+
+#: gutenberg/blocks/icon/index.js:21
+msgid "Insert SVG icons"
 msgstr ""
 
 #: gutenberg/blocks/image-compare/edit.js:200
@@ -1797,7 +1733,7 @@ msgstr ""
 
 #: gutenberg/blocks/image-compare/edit.js:260
 #: gutenberg/blocks/lottie/edit.js:89
-#: gutenberg/blocks/tabs/edit/inspector-controls.js:17
+#: gutenberg/blocks/tabs/edit/inspector-controls.js:32
 msgid "Click"
 msgstr ""
 
@@ -2185,12 +2121,24 @@ msgstr ""
 msgid "Buttons Justify Align"
 msgstr ""
 
-#: gutenberg/blocks/tabs/edit/inspector-controls.js:12
+#: gutenberg/blocks/tabs/edit/inspector-controls.js:20
+msgid "Use the WordPress Tabs block for new content. You can keep editing your Ghost Kit tabs."
+msgstr ""
+
+#: gutenberg/blocks/tabs/edit/inspector-controls.js:27
 msgid "Select Tab Trigger"
 msgstr ""
 
-#: gutenberg/blocks/tabs/edit/inspector-controls.js:29
+#: gutenberg/blocks/tabs/edit/inspector-controls.js:44
 msgid "Vertical Tabs"
+msgstr ""
+
+#: gutenberg/blocks/tabs/index.js:17
+msgid "Deprecated. Use the WordPress Tabs block for new content."
+msgstr ""
+
+#: gutenberg/blocks/tabs/index.js:21
+msgid "Separate content on the tabs with titles."
 msgstr ""
 
 #: gutenberg/blocks/testimonial/edit.js:155
@@ -2285,7 +2233,7 @@ msgid "Click Action"
 msgstr ""
 
 #: gutenberg/blocks/video/edit/inspector-controls.js:411
-#: gutenberg/blocks/video/index.js:41
+#: gutenberg/blocks/video/index.js:42
 msgid "Plain"
 msgstr ""
 
@@ -2317,7 +2265,7 @@ msgstr ""
 msgid "Poster Image"
 msgstr ""
 
-#: gutenberg/blocks/video/index.js:46
+#: gutenberg/blocks/video/index.js:47
 msgid "Icon Only"
 msgstr ""
 
@@ -2407,7 +2355,7 @@ msgid "Add Font"
 msgstr ""
 
 #: gutenberg/components/google-fonts/index.js:399
-#: gutenberg/components/typography/index.js:359
+#: gutenberg/components/typography/index.js:382
 msgid "Font Family"
 msgstr ""
 
@@ -2433,47 +2381,47 @@ msgstr ""
 msgid "Edit"
 msgstr ""
 
-#: gutenberg/components/icon-picker/index.js:166
+#: gutenberg/components/icon-picker/index.js:236
 msgid "Recent"
 msgstr ""
 
-#: gutenberg/components/icon-picker/index.js:209
+#: gutenberg/components/icon-picker/index.js:281
 msgid "No icon"
 msgstr ""
 
-#: gutenberg/components/icon-picker/index.js:216
-#: gutenberg/components/icon-picker/index.js:343
+#: gutenberg/components/icon-picker/index.js:290
+#: gutenberg/components/icon-picker/index.js:417
 msgid "Custom SVG"
 msgstr ""
 
-#: gutenberg/components/icon-picker/index.js:224
+#: gutenberg/components/icon-picker/index.js:298
 msgid "Icons failed to load."
 msgstr ""
 
-#: gutenberg/components/icon-picker/index.js:234
+#: gutenberg/components/icon-picker/index.js:308
 msgid "No icons found."
 msgstr ""
 
-#: gutenberg/components/icon-picker/index.js:260
-#: gutenberg/components/icon-picker/index.js:275
+#: gutenberg/components/icon-picker/index.js:334
+#: gutenberg/components/icon-picker/index.js:349
 msgid "Icon pack"
 msgstr ""
 
-#: gutenberg/components/icon-picker/index.js:264
-#: gutenberg/components/icon-picker/index.js:287
+#: gutenberg/components/icon-picker/index.js:338
+#: gutenberg/components/icon-picker/index.js:361
 msgid "All"
 msgstr ""
 
-#: gutenberg/components/icon-picker/index.js:304
-#: gutenberg/components/icon-picker/index.js:305
+#: gutenberg/components/icon-picker/index.js:378
+#: gutenberg/components/icon-picker/index.js:379
 msgid "Search icons"
 msgstr ""
 
-#: gutenberg/components/icon-picker/index.js:355
+#: gutenberg/components/icon-picker/index.js:429
 msgid "Reset"
 msgstr ""
 
-#: gutenberg/components/icon-picker/index.js:360
+#: gutenberg/components/icon-picker/index.js:434
 msgid "Icon Output"
 msgstr ""
 
@@ -2505,6 +2453,7 @@ msgstr ""
 #. translators: %s: breakpoint width in pixels, for example "768px".
 #: gutenberg/components/responsive-tab-panel/index.js:41
 #: gutenberg/components/responsive-toggle/index.js:121
+#, js-format
 msgid "Devices with screen width <= %s"
 msgstr ""
 
@@ -2557,28 +2506,23 @@ msgid "Ease In Out Back"
 msgstr ""
 
 #: gutenberg/components/transition-presets-control/presets.js:7
-#: gutenberg/extend/effects/reveal/presets.js:7
 msgid "Fade In"
 msgstr ""
 
 #: gutenberg/components/transition-presets-control/presets.js:14
 #: gutenberg/extend/custom-css/cursor/index.js:88
-#: gutenberg/extend/effects/reveal/presets.js:14
 msgid "Zoom In"
 msgstr ""
 
 #: gutenberg/components/transition-presets-control/presets.js:21
-#: gutenberg/extend/effects/reveal/presets.js:21
 msgid "Zoom In From Bottom"
 msgstr ""
 
 #: gutenberg/components/transition-presets-control/presets.js:29
-#: gutenberg/extend/effects/reveal/presets.js:29
 msgid "Zoom In From Left"
 msgstr ""
 
 #: gutenberg/components/transition-presets-control/presets.js:37
-#: gutenberg/extend/effects/reveal/presets.js:37
 msgid "Zoom In From Right"
 msgstr ""
 
@@ -2696,52 +2640,52 @@ msgstr ""
 msgid "Black Italic"
 msgstr ""
 
-#: gutenberg/components/typography/index.js:249
+#: gutenberg/components/typography/index.js:256
 msgid "Font Family Category"
 msgstr ""
 
-#: gutenberg/components/typography/index.js:297
+#: gutenberg/components/typography/index.js:320
 msgid "Adobe Fonts"
 msgstr ""
 
-#: gutenberg/components/typography/index.js:299
-#: gutenberg/components/typography/index.js:319
+#: gutenberg/components/typography/index.js:322
+#: gutenberg/components/typography/index.js:342
 msgid "PRO"
 msgstr ""
 
-#: gutenberg/components/typography/index.js:317
+#: gutenberg/components/typography/index.js:340
 msgid "Custom Fonts"
 msgstr ""
 
-#: gutenberg/components/typography/index.js:332
+#: gutenberg/components/typography/index.js:355
 msgid "Adobe Fonts available for Pro users only. Read more about Ghost Kit Pro plugin here - "
 msgstr ""
 
-#: gutenberg/components/typography/index.js:345
+#: gutenberg/components/typography/index.js:368
 msgid "Custom Fonts available for Pro users only. Read more about Ghost Kit Pro plugin here - "
 msgstr ""
 
-#: gutenberg/components/typography/index.js:377
+#: gutenberg/components/typography/index.js:416
 msgid "--- Select Font Family ---"
 msgstr ""
 
-#: gutenberg/components/typography/index.js:390
+#: gutenberg/components/typography/index.js:429
 msgid "Font Weight"
 msgstr ""
 
-#: gutenberg/components/typography/index.js:403
+#: gutenberg/components/typography/index.js:442
 msgid "--- Select Weight ---"
 msgstr ""
 
-#: gutenberg/components/typography/index.js:417
+#: gutenberg/components/typography/index.js:456
 msgid "Font Size"
 msgstr ""
 
-#: gutenberg/components/typography/index.js:439
+#: gutenberg/components/typography/index.js:478
 msgid "Line Height"
 msgstr ""
 
-#: gutenberg/components/typography/index.js:463
+#: gutenberg/components/typography/index.js:502
 msgid "Letter Spacing"
 msgstr ""
 
@@ -2984,6 +2928,7 @@ msgstr ""
 
 #. translators: %s: the literal "selector" keyword, wrapped in a <code> tag. Keep it untranslated.
 #: gutenberg/extend/custom-css/custom/index.js:161
+#, js-format
 msgid "Use %s rule to change block styles."
 msgstr ""
 
@@ -3204,16 +3149,6 @@ msgstr ""
 msgid "Padding"
 msgstr ""
 
-#: gutenberg/extend/toolbar-templates/index.js:26
-#: gutenberg/plugins/templates/index.js:340
-#: gutenberg/plugins/templates/index.js:505
-msgid "Add Template"
-msgstr ""
-
-#: gutenberg/extend/toolbar-templates/index.js:36
-msgid "Templates Library"
-msgstr ""
-
 #: gutenberg/extend/transform/pro-transforms/index.js:20
 msgid "Translate"
 msgstr ""
@@ -3255,7 +3190,7 @@ msgstr ""
 
 #: gutenberg/plugins/color-palette/index.js:65
 #: gutenberg/plugins/color-palette/index.js:281
-#: gutenberg/plugins/ghostkit/index.js:95
+#: gutenberg/plugins/ghostkit/index.js:80
 msgid "Color Palette"
 msgstr ""
 
@@ -3269,6 +3204,7 @@ msgstr ""
 
 #. translators: %1$s: color value, for example "#0366d6", %2$s: color name.
 #: gutenberg/plugins/color-palette/index.js:153
+#, js-format
 msgid "Remove color \"%1$s\" with name \"%2$s\"?"
 msgstr ""
 
@@ -3281,22 +3217,22 @@ msgid "Blue"
 msgstr ""
 
 #: gutenberg/plugins/custom-code/index.js:143
-#: gutenberg/plugins/typography/index.js:901
+#: gutenberg/plugins/typography/index.js:939
 msgid "All changes will be applied on the current page only."
 msgstr ""
 
 #: gutenberg/plugins/custom-code/index.js:148
-#: gutenberg/plugins/typography/index.js:906
+#: gutenberg/plugins/typography/index.js:944
 msgid "Local"
 msgstr ""
 
 #: gutenberg/plugins/custom-code/index.js:157
-#: gutenberg/plugins/typography/index.js:915
+#: gutenberg/plugins/typography/index.js:953
 msgid "All changes will be applied site wide."
 msgstr ""
 
 #: gutenberg/plugins/custom-code/index.js:162
-#: gutenberg/plugins/typography/index.js:920
+#: gutenberg/plugins/typography/index.js:958
 msgid "Global"
 msgstr ""
 
@@ -3331,7 +3267,7 @@ msgstr ""
 
 #: gutenberg/plugins/customizer/index.js:238
 #: gutenberg/plugins/customizer/index.js:502
-#: gutenberg/plugins/ghostkit/index.js:109
+#: gutenberg/plugins/ghostkit/index.js:94
 msgid "Customizer"
 msgstr ""
 
@@ -3359,83 +3295,16 @@ msgstr ""
 msgid "Default:"
 msgstr ""
 
-#: gutenberg/plugins/templates/index.js:109
-msgid "-- Select Category --"
-msgstr ""
-
-#: gutenberg/plugins/templates/index.js:239
-msgid "Templates from the theme."
-msgstr ""
-
-#: gutenberg/plugins/templates/index.js:246
-msgid "Theme"
-msgstr ""
-
-#: gutenberg/plugins/templates/index.js:262
-msgid "Simple blocks to construct your page."
-msgstr ""
-
-#: gutenberg/plugins/templates/index.js:276
-msgid "Pre-designed ready to use pages."
-msgstr ""
-
-#: gutenberg/plugins/templates/index.js:281
-msgid "Pages"
-msgstr ""
-
-#: gutenberg/plugins/templates/index.js:290
-msgid "My Templates."
-msgstr ""
-
-#: gutenberg/plugins/templates/index.js:293
-msgid "My Templates"
-msgstr ""
-
-#: gutenberg/plugins/templates/index.js:305
-msgid "Coming Soon…"
-msgstr ""
-
-#: gutenberg/plugins/templates/index.js:329
-#: gutenberg/plugins/templates/index.js:347
-msgid "No templates found."
-msgstr ""
-
-#. translators: %s: number of templates in the current category, wrapped in a <strong> tag.
-#: gutenberg/plugins/templates/index.js:369
-msgid "Templates: %s"
-msgstr ""
-
-#: gutenberg/plugins/templates/index.js:543
-msgid "<strong>Advanced Backgrounds</strong> plugin is required to use background image and video blocks."
-msgstr ""
-
-#: gutenberg/plugins/templates/index.js:551
-msgid "<strong>Visual Portfolio</strong> plugin is required to show portfolio layouts."
-msgstr ""
-
-#. translators: %s: name of the missing block, for example "nk/awb", wrapped in a <strong> tag.
-#: gutenberg/plugins/templates/index.js:570
-msgid "%s block is missing."
-msgstr ""
-
-#: gutenberg/plugins/templates/index.js:587
-msgid "Install Plugin"
-msgstr ""
-
-#: gutenberg/plugins/templates/index.js:668
-msgid "Select Template"
-msgstr ""
-
-#: gutenberg/plugins/typography/index.js:933
+#: gutenberg/plugins/typography/index.js:971
 msgid "You don't have permissions to edit global typography."
 msgstr ""
 
-#: gutenberg/plugins/typography/index.js:960
+#: gutenberg/plugins/typography/index.js:998
 #: settings/pages/typography.js:184
 msgid "Hide Advanced"
 msgstr ""
 
-#: gutenberg/plugins/typography/index.js:961
+#: gutenberg/plugins/typography/index.js:999
 #: settings/pages/typography.js:185
 msgid "Show Advanced"
 msgstr ""
@@ -3467,6 +3336,7 @@ msgstr ""
 
 #. translators: %s: number of disabled blocks in this category.
 #: settings/pages/blocks.js:269
+#, js-format
 msgid "Disabled Blocks: %s"
 msgstr ""
 
@@ -3476,6 +3346,7 @@ msgstr ""
 
 #. translators: %s: number of blocks in the selected category.
 #: settings/pages/blocks.js:303
+#, js-format
 msgid "Blocks: %s"
 msgstr ""
 

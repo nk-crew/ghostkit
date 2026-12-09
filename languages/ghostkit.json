@@ -44,6 +44,9 @@
          "Default Fonts Site": [
             ""
          ],
+         "Font Library": [
+            ""
+         ],
          "Google Fonts": [
             ""
          ],
@@ -56,12 +59,6 @@
          "User don't have permissions to read this image.": [
             ""
          ],
-         "User don't have permissions to read templates.": [
-            ""
-         ],
-         "User don't have permissions to read this template.": [
-            ""
-         ],
          "Custom fonts not found.": [
             ""
          ],
@@ -72,12 +69,6 @@
             ""
          ],
          "Image not found.": [
-            ""
-         ],
-         "Invalid template ID.": [
-            ""
-         ],
-         "Template data not found.": [
             ""
          ],
          "Custom code not found.": [
@@ -150,51 +141,6 @@
             ""
          ],
          "Arrow Curve": [
-            ""
-         ],
-         "Templates": [
-            ""
-         ],
-         "Parent Template": [
-            ""
-         ],
-         "View Template": [
-            ""
-         ],
-         "Add New Template": [
-            ""
-         ],
-         "Add New": [
-            ""
-         ],
-         "Edit Template": [
-            ""
-         ],
-         "Update Template": [
-            ""
-         ],
-         "Search Template": [
-            ""
-         ],
-         "Not Found": [
-            ""
-         ],
-         "Not found in Trash": [
-            ""
-         ],
-         "Categories": [
-            ""
-         ],
-         "Templates Deprecated": [
-            ""
-         ],
-         "Please avoid using the Templates feature. It has been deprecated since Ghost Kit v3.1.0 and will be removed in future updates.": [
-            ""
-         ],
-         "To create a block template, you can use the built-in WordPress feature named Patterns.": [
-            ""
-         ],
-         "Read About Patterns": [
             ""
          ],
          "Body": [
@@ -314,6 +260,9 @@
          "Write label…": [
             ""
          ],
+         "Use the block toolbar to convert compatible Ghost Kit accordions to the WordPress Accordion block.": [
+            ""
+         ],
          "Collapse one item only": [
             ""
          ],
@@ -342,6 +291,12 @@
             ""
          ],
          "Add Accordion Item": [
+            ""
+         ],
+         "Deprecated. Use the WordPress Accordion block for new content.": [
+            ""
+         ],
+         "Toggle the visibility of content across your project.": [
             ""
          ],
          "Accordion Item": [
@@ -1081,6 +1036,9 @@
          "Icon Alignment": [
             ""
          ],
+         "Use the block toolbar to convert compatible Ghost Kit icons to the WordPress Icon block.": [
+            ""
+         ],
          "Justify Icon Start": [
             ""
          ],
@@ -1103,6 +1061,12 @@
             ""
          ],
          "Width": [
+            ""
+         ],
+         "Deprecated. Use the WordPress Icon block for new content.": [
+            ""
+         ],
+         "Insert SVG icons": [
             ""
          ],
          "Horizontal Align": [
@@ -1396,10 +1360,19 @@
          "Buttons Justify Align": [
             ""
          ],
+         "Use the WordPress Tabs block for new content. You can keep editing your Ghost Kit tabs.": [
+            ""
+         ],
          "Select Tab Trigger": [
             ""
          ],
          "Vertical Tabs": [
+            ""
+         ],
+         "Deprecated. Use the WordPress Tabs block for new content.": [
+            ""
+         ],
+         "Separate content on the tabs with titles.": [
             ""
          ],
          "Photo": [
@@ -2107,12 +2080,6 @@
          "Padding": [
             ""
          ],
-         "Add Template": [
-            ""
-         ],
-         "Templates Library": [
-            ""
-         ],
          "Translate": [
             ""
          ],
@@ -2209,54 +2176,6 @@
          "Default:": [
             ""
          ],
-         "-- Select Category --": [
-            ""
-         ],
-         "Templates from the theme.": [
-            ""
-         ],
-         "Theme": [
-            ""
-         ],
-         "Simple blocks to construct your page.": [
-            ""
-         ],
-         "Pre-designed ready to use pages.": [
-            ""
-         ],
-         "Pages": [
-            ""
-         ],
-         "My Templates.": [
-            ""
-         ],
-         "My Templates": [
-            ""
-         ],
-         "Coming Soon…": [
-            ""
-         ],
-         "No templates found.": [
-            ""
-         ],
-         "Templates: %s": [
-            ""
-         ],
-         "<strong>Advanced Backgrounds</strong> plugin is required to use background image and video blocks.": [
-            ""
-         ],
-         "<strong>Visual Portfolio</strong> plugin is required to show portfolio layouts.": [
-            ""
-         ],
-         "%s block is missing.": [
-            ""
-         ],
-         "Install Plugin": [
-            ""
-         ],
-         "Select Template": [
-            ""
-         ],
          "You don't have permissions to edit global typography.": [
             ""
          ],
@@ -2309,12 +2228,6 @@
             ""
          ],
          "plugin name inside the review notice\u0004Ghost Kit": [
-            ""
-         ],
-         "Post Type General Name\u0004Templates": [
-            ""
-         ],
-         "Post Type Singular Name\u0004Template": [
             ""
          ],
          "block title\u0004Item": [
