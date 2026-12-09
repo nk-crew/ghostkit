@@ -5,12 +5,14 @@ All notable changes to this project will be documented in this file.
 = 4.0.0 - Dec 9, 2026 =
 
 * removed Ghost Kit Templates in favor of WordPress Patterns. Your saved templates are copied into My Patterns as unsynced patterns, templates from your theme appear in the pattern inserter, and the remote template library is no longer available. Content already on your pages stays as it is
-* deprecated the Accordion block when the WordPress Accordion block is available (WordPress 6.9 and later) and added a Transform option to convert an accordion to it
+* deprecated the Accordion block when the WordPress Accordion block is available (WordPress 6.9 and later) and added a Transform option to convert compatible accordions to it
 * deprecated Ghost Kit Tabs when WordPress Tabs are available and added a toolbar action to convert compatible tabs on WordPress 7.2 and later
 * deprecated the standalone Icon block when the WordPress Icon block is available and added a Transform option to convert an icon WordPress can draw the same way
 * added fonts from the WordPress Font Library to the typography font picker
 * changed Ghost Kit blocks to use icons from the WordPress icon library. The icon picker lists the WordPress icons next to the Ghost Kit and FontAwesome ones, and the Ghost Kit icons are also available in the WordPress Icon block
 * changed classic themes to load the styles of Ghost Kit blocks only on pages that use them
+* improved post editor loading by sending the font and shape lists once
+* updated Swiper to 14.5.0, Motion to 14.14.0 and Luxon to 3.7.2 for carousels, effects and countdowns
 * fixed a stored XSS vulnerability in the editor icon preview
 
 = 3.9.2 - Nov 26, 2026 =

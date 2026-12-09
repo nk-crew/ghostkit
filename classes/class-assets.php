@@ -508,7 +508,7 @@ JS;
 
 		// Motion.
 		if ( apply_filters( 'gkt_enqueue_plugin_motion', true ) ) {
-			self::register_script( 'motion', 'assets/vendor/motion/dist/motion.min', array(), '14.5.0' );
+			self::register_script( 'motion', 'assets/vendor/motion/dist/motion.min', array(), '14.14.0' );
 
 			$js_deps[] = 'motion';
 		}
@@ -541,7 +541,7 @@ JS;
 
 		// Luxon.
 		if ( apply_filters( 'gkt_enqueue_plugin_luxon', true ) ) {
-			self::register_script( 'luxon', 'assets/vendor/luxon/build/global/luxon.min', array(), '3.3.0' );
+			self::register_script( 'luxon', 'assets/vendor/luxon/build/global/luxon.min', array(), '3.7.2' );
 		}
 
 		// Lottie Player.
