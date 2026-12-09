@@ -14,6 +14,9 @@ All notable changes to this project will be documented in this file.
 * improved post editor loading by sending the font and shape lists once
 * updated Swiper to 14.5.0, Motion to 14.14.0 and Luxon to 3.7.2 for carousels, effects and countdowns
 * fixed a stored XSS vulnerability in the editor icon preview
+* **Pro:**
+* changed Pro settings to need an active license: without one, Pro settings become read-only in the editor after 14 days. Published pages keep working. Activate your key in Ghost Kit > Updates
+* changed new font uploads to go to the WordPress Font Library on WordPress 7.0 and later. Fonts you already uploaded keep working
 
 = 3.9.2 - Nov 26, 2026 =
 
