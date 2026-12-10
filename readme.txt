@@ -189,6 +189,8 @@ Yes, and it carries WPML compatibility for block content.
 
 ## Changelog ##
 
+**[See the full, up-to-date changelog](https://github.com/nk-crew/ghostkit/blob/master/CHANGELOG.md)**
+
 = 4.0.0 - Dec 9, 2026 =
 
 * removed Ghost Kit Templates in favor of WordPress Patterns. Your saved templates are copied into My Patterns as unsynced patterns, templates from your theme appear in the pattern inserter, and the remote template library is no longer available. Content already on your pages stays as it is
