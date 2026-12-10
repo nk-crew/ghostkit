@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+= 4.0.1 - Dec 9, 2026 =
+
+* **Pro:**
+* changed Pro settings to stay editable while the license server is unreachable, until 14 days after a confirmed license expires. Confirmed lifetime licenses stay editable offline
+
 = 4.0.0 - Dec 9, 2026 =
 
 * removed Ghost Kit Templates in favor of WordPress Patterns. Your saved templates are copied into My Patterns as unsynced patterns, templates from your theme appear in the pattern inserter, and the remote template library is no longer available. Content already on your pages stays as it is
