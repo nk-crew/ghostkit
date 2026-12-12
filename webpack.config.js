@@ -1,3 +1,4 @@
+const { writeFileSync } = require('node:fs');
 const scopeSwiperCss = require('./build-tools/scope-swiper-css');
 const path = require('path');
 
@@ -272,8 +273,16 @@ if (isProduction) {
 
 // Development only.
 if (!isProduction) {
+	const buildId = require('node:crypto').randomUUID();
 	newConfig.devServer = {
 		...newConfig.devServer,
+		headers: { ...newConfig.devServer.headers, 'X-Webpack-Build': buildId },
+		onListening({ server }) {
+			writeFileSync(
+				'node_modules/.webpack-watch',
+				`watch:${server.address().port}:${buildId}`
+			);
+		},
 		// Support for dev server on all domains.
 		allowedHosts: 'all',
 	};
