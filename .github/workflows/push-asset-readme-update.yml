@@ -5,6 +5,9 @@ on:
   push:
     branches:
       - master
+    paths:
+      - readme.txt
+      - .wordpress-org/**
 
 jobs:
   changelog:
@@ -17,15 +20,38 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Install SVN
         run: |
           sudo apt-get update
           sudo apt-get install subversion
 
+      - name: Check that the update belongs to the published release
+        id: published
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == push ]] && ! git diff --quiet "$BEFORE" "$GITHUB_SHA" -- . ':!readme.txt' ':!.wordpress-org/**' ':!*.md'; then
+            echo "The push includes plugin changes. The release workflow will publish the readme."
+            exit 0
+          fi
+          pattern='s/^([*+-][[:space:]]+)?Stable tag:[[:space:]]+([^[:space:]]+)[[:space:]]*$/\2/p'
+          local_tag=$(sed -nE "$pattern" readme.txt)
+          live_tag=$(svn cat https://plugins.svn.wordpress.org/ghostkit/trunk/readme.txt | sed -nE "$pattern")
+          if [[ -z "$live_tag" || "$local_tag" != "$live_tag" ]]; then
+            echo "The readme must match the stable tag on WordPress.org."
+            exit 1
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
       - name: WordPress.org plugin asset/readme update
+        if: steps.published.outputs.ready == 'true'
         uses: nk-crew/action-wordpress-plugin-asset-update@develop
         env:
           SLUG: ghostkit
+          IGNORE_OTHER_FILES: "true"
           SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
           SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}

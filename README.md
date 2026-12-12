@@ -38,11 +38,8 @@ Ghost Kit enhances the WordPress editing experience with a comprehensive collect
 
 ### Getting Started
 
-1. Clone the repository
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
+Run `npm ci` and `npm run build` in a fresh checkout. Git tracks the sources.
+Both `npm run zip` and `npm run build:prod` regenerate translations and assets, then check the release archive.
 
 ### Development Commands
 
