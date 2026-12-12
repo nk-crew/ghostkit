@@ -12,8 +12,7 @@ yarn-error.log*
 .idea
 /node_modules
 /vendor
-/build/runtime*
-/build/*/*.hot-update.*
+/build/
 /dist
 /dist-zip
 /tests/e2e/artifacts
@@ -28,3 +27,14 @@ phpcs.xml
 
 .specs/
 .oner/
+
+# Generated release files
+/languages/ghostkit.pot
+/languages/ghostkit.json
+/assets/vendor/gist-simple/
+/assets/vendor/ivent/
+/assets/vendor/jarallax/
+/assets/vendor/lottie-player/
+/assets/vendor/luxon/
+/assets/vendor/motion/
+/assets/vendor/swiper/
