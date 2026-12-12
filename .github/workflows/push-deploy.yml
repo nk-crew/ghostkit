@@ -29,6 +29,17 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+
+      - uses: ./.github/setup-node
+
+      - name: Build and verify the release archive
+        run: npm run build:prod
+
       - name: Install SVN
         run: |
           sudo apt-get update
@@ -38,5 +49,6 @@ jobs:
         uses: 10up/action-wordpress-plugin-deploy@stable
         env:
           SLUG: ghostkit
+          BUILD_DIR: dist-zip/ghostkit/
           SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
           SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
