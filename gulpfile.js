@@ -1,6 +1,8 @@
+const { statSync } = require('node:fs');
 const path = require('path');
 
 const gulp = require('gulp');
+const assets = require('./scripts/required-assets.cjs');
 const zip = require('gulp-zip');
 const del = require('del');
 const changeFileContent = require('gulp-change-file-content');
@@ -125,6 +127,12 @@ gulp.task('zip-copy-files', () => {
 });
 
 gulp.task('zip-pack', () => {
+	for (const file of assets) {
+		if (!statSync(path.join(zipDist, zipPluginName, file)).size) {
+			throw new Error(`Empty asset in release package: ${file}`);
+		}
+	}
+
 	return gulp
 		.src(`${zipDist}/**/*`, {
 			nodir: true,
