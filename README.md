@@ -70,6 +70,7 @@ npm run format:css  # Fix CSS code
 
 ### Testing
 
+Use Node.js 22 on macOS or Linux for the local checks.
 Install [Docker](https://www.docker.com/) and run `npx playwright install chromium`.
 Build the plugin assets before running a focused check in a fresh checkout or after
 changing an asset source.
