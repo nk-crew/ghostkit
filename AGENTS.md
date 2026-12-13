@@ -25,13 +25,23 @@ WordPress plugin: large set of Gutenberg blocks and related editor/settings UI (
 
 ## Commands
 
-Defined in `package.json` (e.g. `npm run dev`, `npm run build`, lint, env, e2e). Use those exact names.
+- Use `npm run build:if-needed` before focused checks after changing asset sources.
+- Run `npm run check:phpunit -- --filter BreakpointsCssTest` or
+  `npm run check:playwright -- --project=chromium breakpoints.spec.js` while iterating.
+- Run `npm run check:phpcs` for PHP coding standards. It uses compatible host PHP
+  and Composer dependencies when available, with Docker as a fallback.
+- Run `npm run play` for visual QA. It activates the actual Ghost Kit checkout
+  in SQLite-backed WordPress Playground. Use the MariaDB checks for database behavior.
+- Run Oner's memory gate before heavy local checks when it is installed.
+- Keep `npm run env:start` for a manual development site. The focused checks clean
+  up their own site and leave manual sites running.
 
 ## CI
 
 `npm run ci:local` is the gate before a pull request. It runs the build, the
-linters, PHPUnit, the PHP coding standards, and the E2E suite. GitHub runs
-the focused Changelog check on pull requests that change the readme or its check.
+linters, PHP coding standards, PHPUnit, and all Playwright tests. PHPUnit and
+Playwright take turns on one disposable MariaDB site. GitHub runs the focused
+Changelog check on pull requests that change the readme or its check.
 
 A `v*` tag runs the same checks on GitHub, with the previous WordPress version and
 WordPress trunk added, and deploys to WordPress.org only when they pass. A trunk

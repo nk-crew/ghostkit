@@ -70,17 +70,29 @@ npm run format:css  # Fix CSS code
 
 ### Testing
 
-1. [Install Docker](https://www.docker.com/) on your machine
-2. Start the server:
-   ```bash
-   npm run env:start
-   ```
-3. Run tests:
-   ```bash
-   npm run test:e2e    # End-to-end tests
-   npm run test:unit   # Unit tests
-   ```
+Install [Docker](https://www.docker.com/) and run `npx playwright install chromium`.
+Build the plugin assets before running a focused check in a fresh checkout or after
+changing an asset source.
 
+```bash
+npm run build:if-needed
+npm run check:phpunit -- --filter BreakpointsCssTest
+npm run check:playwright -- --project=chromium breakpoints.spec.js
+npm run check:phpcs
+npm run ci:local
+```
+
+PHPUnit and Playwright create and clean up their own WordPress and MariaDB site.
+`ci:local` builds and verifies the release archive, runs the linters, then runs
+PHPCS, PHPUnit, and the full Playwright suite in sequence. PHPCS uses the host
+when PHP and the installed Composer dependencies match the test environment.
+It uses Docker otherwise.
+
+Run `npm run play` for visual QA in WordPress Playground with the current
+Ghost Kit checkout active. Stop it with Ctrl+C. Playground uses SQLite,
+so use the Docker checks to verify database behavior.
+
+Run `npm run env:start` for a persistent development site.
 The main checkout is served on the usual 8888 (development) and 8889 (tests). A linked
 `git worktree` gets its own pair derived from its path, so several branches can run side by
 side; `npm run env:ports` prints where the current checkout is served.

@@ -1,20 +1,12 @@
-# Visual Portfolio Unit Tests
+# Ghost Kit PHPUnit tests
 
-This folder contains all the tests for Visual Portfolio using WP Mock.
+These tests use the WordPress test framework with MariaDB in Docker.
 
-## Running Tests
-
-1. Prepare build:
-
-```
-npm run build
+```bash
+npm run build:if-needed
+npm run check:phpunit
+npm run check:phpunit -- --filter BreakpointsCssTest
 ```
 
-2. Run tests:
-
-```
-npm run test:unit
-```
-
-## Writing Tests
-For more information on how to write Tests for WP Mock, see [WP Mock Repository](https://github.com/10up/wp_mock).
+The local check starts and removes its own WordPress site. Run `npm run ci:local`
+before opening a pull request.
