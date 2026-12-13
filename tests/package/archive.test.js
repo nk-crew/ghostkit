@@ -49,6 +49,19 @@ test('the release includes runtime assets and translations', () => {
 	}
 });
 
+test('the release declares an editor script for every public block', () => {
+	const blocks = entries.filter(
+		(entry) =>
+			entry.entryName.startsWith(`${plugin}/gutenberg/blocks/`) &&
+			entry.entryName.endsWith('/block.json')
+	);
+	assert(blocks.length > 0);
+	for (const block of blocks) {
+		const { editorScript } = JSON.parse(block.getData().toString());
+		assert.equal(editorScript, 'ghostkit-editor', block.entryName);
+	}
+});
+
 test('local startup reuses only the active webpack server', async (t) => {
 	const cwd = mkdtempSync(join(tmpdir(), 'webpack-restart-'));
 	t.after(() => rmSync(cwd, { recursive: true, force: true }));
