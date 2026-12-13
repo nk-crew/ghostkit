@@ -2,6 +2,7 @@
 	"$schema": "https://schemas.wp.org/trunk/block.json",
 	"apiVersion": 3,
 	"name": "ghostkit/accordion-item",
+	"editorScript": "ghostkit-editor",
 	"parent": ["ghostkit/accordion"],
 	"category": "ghostkit",
 	"title": "Item",

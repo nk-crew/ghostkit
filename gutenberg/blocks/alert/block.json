@@ -2,6 +2,7 @@
 	"$schema": "https://schemas.wp.org/trunk/block.json",
 	"apiVersion": 3,
 	"name": "ghostkit/alert",
+	"editorScript": "ghostkit-editor",
 	"category": "ghostkit",
 	"title": "Alert",
 	"description": "Provide contextual feedback messages for user actions.",

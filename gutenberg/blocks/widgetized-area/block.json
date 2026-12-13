@@ -2,6 +2,7 @@
 	"$schema": "https://schemas.wp.org/trunk/block.json",
 	"apiVersion": 3,
 	"name": "ghostkit/widgetized-area",
+	"editorScript": "ghostkit-editor",
 	"category": "ghostkit",
 	"title": "Widgetized Area",
 	"description": "Select registered sidebars and put it in any place.",
