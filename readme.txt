@@ -6,7 +6,7 @@
 * Requires at least: 6.6
 * Tested up to: 7.2
 * Requires PHP: 8.3
-* Stable tag: 4.0.0
+* Stable tag: 4.0.2
 * License: GPLv2 or later
 * License URI: <http://www.gnu.org/licenses/gpl-2.0.html>
 
@@ -190,6 +190,12 @@ Yes, and it carries WPML compatibility for block content.
 ## Changelog ##
 
 **[See the full, up-to-date changelog](https://github.com/nk-crew/ghostkit/blob/master/CHANGELOG.md)**
+
+= 4.0.2 - Dec 13, 2026 =
+
+* aligned the Free plugin and the copy included in Ghost Kit Pro at version 4.0.2
+* **Pro:**
+* moved the license notice to the top of the block settings so it stays visible without covering controls or shifting the field under the pointer
 
 = 4.0.0 - Dec 9, 2026 =
 

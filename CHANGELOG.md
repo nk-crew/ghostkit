@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+= 4.0.2 - Dec 13, 2026 =
+
+* aligned the Free plugin and the copy included in Ghost Kit Pro at version 4.0.2
+* **Pro:**
+* moved the license notice to the top of the block settings so it stays visible without covering controls or shifting the field under the pointer
+
 = 4.0.1 - Dec 9, 2026 =
 
 * **Pro:**
