@@ -8,6 +8,22 @@ pro="$repo/../repos/ghostkit-pro"
 
 step() { echo "==> $1 ($(date +%T))"; }
 
+# Large downloads run alongside the rest, so a slow network does not push setup past
+# Amp's 20-minute limit. `finish` waits for one, prints its output, and fails with it.
+jobs_dir="$(mktemp -d)"
+background() {
+	step "$1, in the background"
+	"${@:2}" >"$jobs_dir/$1.log" 2>&1 &
+	echo $! >"$jobs_dir/$1.pid"
+}
+finish() {
+	step "Waiting for $1"
+	local status=0
+	wait "$(cat "$jobs_dir/$1.pid")" || status=$?
+	cat "$jobs_dir/$1.log"
+	return "$status"
+}
+
 step "Docker"
 if ! docker info >/dev/null 2>&1; then
 	sudo systemctl enable --now docker
@@ -24,6 +40,13 @@ if ! docker compose version >/dev/null 2>&1; then
 	sudo apt-get update -qq
 	sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq docker-compose-plugin
 fi
+
+# The base images wp-env builds and runs every check site from (no phpVersion in .wp-env.json).
+# Pulling them here keeps about 2 GB of downloads out of the first check in each orb.
+pull_wp_env_images() {
+	printf '%s\n' wordpress:latest wordpress:cli mariadb:lts | xargs -P3 -n1 docker pull -q
+}
+background "wp-env images" pull_wp_env_images
 
 # The toolkit runs PHPCS on the host only when host PHP is `nkPluginToolkit.hostPhp`
 # from package.json; Debian ships another minor, so it comes from sury.
@@ -70,6 +93,14 @@ for profile in "$HOME/.bash_profile" "$HOME/.profile"; do
 done
 export PATH="$node_dir/bin:$PATH"
 
+# The lockfile's Playwright picks the browser build; $HOME keeps npx off the node_modules npm ci rewrites.
+# No spec carries a @webkit or @firefox tag and the Chromium project runs headless, so the shell is enough.
+playwright_version="$(jq -r '.packages["node_modules/playwright"].version' "$repo/package-lock.json")"
+install_chromium() {
+	cd "$HOME" && npx -y "playwright@$playwright_version" install --with-deps --only-shell chromium
+}
+background "Playwright $playwright_version Chromium" install_chromium
+
 # npm ci always deletes node_modules; skip it while the installed tree is newer than the lockfile.
 install_deps() {
 	if [ "$1/node_modules/.package-lock.json" -nt "$1/package-lock.json" ]; then
@@ -87,8 +118,8 @@ if [ -f "$pro/package.json" ]; then
 	install_deps "$pro"
 fi
 
-# No spec carries a @webkit or @firefox tag, so the toolkit's Chromium project is all that runs.
-step "Playwright browsers"
-(cd "$repo" && npx playwright install --with-deps chromium)
+finish "Playwright $playwright_version Chromium"
+finish "wp-env images"
+rm -rf "$jobs_dir"
 
 step "Done"
