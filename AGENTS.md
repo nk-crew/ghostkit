@@ -32,7 +32,6 @@ WordPress plugin: large set of Gutenberg blocks and related editor/settings UI (
   and Composer dependencies when available, with Docker as a fallback.
 - Run `npm run play` for visual QA. It activates the actual Ghost Kit checkout
   in SQLite-backed WordPress Playground. Use the MariaDB checks for database behavior.
-- Run Oner's memory gate before heavy local checks when it is installed.
 - Keep `npm run env:start` for a manual development site. The focused checks clean
   up their own site and leave manual sites running.
 
