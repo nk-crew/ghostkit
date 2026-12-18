@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# Prepares an Amp orb for wp-env and `npm run ci:local` in this plugin and, when the
+# project clones it alongside, in Ghost Kit Pro.
+set -euo pipefail
+
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+pro="$repo/../repos/ghostkit-pro"
+
+step() { echo "==> $1 ($(date +%T))"; }
+
+step "Docker"
+if ! docker info >/dev/null 2>&1; then
+	sudo systemctl enable --now docker
+fi
+if ! docker compose version >/dev/null 2>&1; then
+	sudo apt-get update -qq
+	sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq docker-compose-plugin
+fi
+
+# The toolkit runs PHPCS on the host only when host PHP is `nkPluginToolkit.hostPhp`
+# from package.json; Debian ships another minor, so it comes from sury.
+php_version="$(jq -r '.nkPluginToolkit.hostPhp' "$repo/package.json")"
+
+step "System packages: PHP $php_version, unzip"
+sury_list=/etc/apt/sources.list.d/php-sury.list
+if [ ! -f "$sury_list" ]; then
+	curl -fsSL --compressed https://packages.sury.org/php/apt.gpg | sudo tee /usr/share/keyrings/php-sury.gpg >/dev/null
+	echo "deb [signed-by=/usr/share/keyrings/php-sury.gpg] https://packages.sury.org/php/ $(. /etc/os-release && echo "$VERSION_CODENAME") main" | sudo tee "$sury_list" >/dev/null
+fi
+packages=(unzip)
+for ext in cli xml mbstring curl zip intl; do packages+=("php$php_version-$ext"); done
+missing=()
+for p in "${packages[@]}"; do
+	dpkg -s "$p" >/dev/null 2>&1 || missing+=("$p")
+done
+if ((${#missing[@]})); then
+	sudo apt-get update -qq
+	sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "${missing[@]}"
+fi
+sudo update-alternatives --set php "/usr/bin/php$php_version" >/dev/null
+
+# npm's postinstall runs `composer install`, so Composer comes before the npm dependencies.
+step "Composer"
+if ! command -v composer >/dev/null; then
+	curl -fsSL --compressed https://getcomposer.org/download/latest-stable/composer.phar -o /tmp/composer.phar
+	sudo install -m 755 /tmp/composer.phar /usr/local/bin/composer
+	rm -f /tmp/composer.phar
+fi
+
+step "Node $(cat "$repo/.nvmrc")"
+node_major="$(cat "$repo/.nvmrc")"
+node_dir="$HOME/.local/node-$node_major"
+if [ ! -x "$node_dir/bin/node" ]; then
+	case "$(uname -m)" in aarch64) node_arch=arm64 ;; *) node_arch=x64 ;; esac
+	node_file="$(curl -fsSL --compressed "https://nodejs.org/dist/latest-v$node_major.x/SHASUMS256.txt" | awk "/linux-$node_arch.tar.xz/ {print \$2}")"
+	mkdir -p "$node_dir"
+	curl -fsSL "https://nodejs.org/dist/latest-v$node_major.x/$node_file" | tar -xJ -C "$node_dir" --strip-components=1
+fi
+# Amp keeps the PATH directories a profile adds, so agent shells get this Node first.
+for profile in "$HOME/.bash_profile" "$HOME/.profile"; do
+	grep -Fq "$node_dir/bin" "$profile" 2>/dev/null || echo "export PATH=\"$node_dir/bin:\$PATH\"" >>"$profile"
+done
+export PATH="$node_dir/bin:$PATH"
+
+# npm ci always deletes node_modules; skip it while the installed tree is newer than the lockfile.
+install_deps() {
+	if [ "$1/node_modules/.package-lock.json" -nt "$1/package-lock.json" ]; then
+		echo "up to date"
+	else
+		(cd "$1" && npm ci --no-audit --no-fund)
+	fi
+}
+
+step "Ghost Kit dependencies"
+install_deps "$repo"
+
+if [ -f "$pro/package.json" ]; then
+	step "Ghost Kit Pro dependencies"
+	install_deps "$pro"
+fi
+
+# No spec carries a @webkit or @firefox tag, so the toolkit's Chromium project is all that runs.
+step "Playwright browsers"
+(cd "$repo" && npx playwright install --with-deps chromium)
+
+step "Done"
