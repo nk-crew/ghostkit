@@ -12,6 +12,14 @@ step "Docker"
 if ! docker info >/dev/null 2>&1; then
 	sudo systemctl enable --now docker
 fi
+# Amp-hosted orbs run the agent without the socket's docker group, and wp-env calls docker without sudo.
+if ! docker info >/dev/null 2>&1 && sudo docker info >/dev/null 2>&1; then
+	sudo mkdir -p /etc/systemd/system/docker.socket.d
+	printf '[Socket]\nSocketMode=0666\n' | sudo tee /etc/systemd/system/docker.socket.d/amp-orb.conf >/dev/null
+	sudo systemctl daemon-reload
+	sudo systemctl restart docker.socket
+	sudo systemctl start docker
+fi
 if ! docker compose version >/dev/null 2>&1; then
 	sudo apt-get update -qq
 	sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq docker-compose-plugin
