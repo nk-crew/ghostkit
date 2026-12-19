@@ -110,12 +110,22 @@ install_deps() {
 	fi
 }
 
+# The plugin serves CSS from `build/`, which Git ignores, and the focused checks do not build it.
+# Without it the breakpoints code has nothing to copy to uploads and its e2e spec fails.
+build_assets() {
+	(cd "$1" && npm run build:if-needed)
+}
+
 step "Ghost Kit dependencies"
 install_deps "$repo"
+step "Ghost Kit assets"
+build_assets "$repo"
 
 if [ -f "$pro/package.json" ]; then
 	step "Ghost Kit Pro dependencies"
 	install_deps "$pro"
+	step "Ghost Kit Pro assets"
+	build_assets "$pro"
 fi
 
 finish "Playwright $playwright_version Chromium"
