@@ -57,7 +57,7 @@ jobs:
       # spec and add the browser back here if that changes.
       - name: Install Playwright dependencies
         run: |
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps --only-shell chromium
 
       - name: Install WordPress and start the server
         env:
