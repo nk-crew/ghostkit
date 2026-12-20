@@ -372,4 +372,16 @@ const lottieConfig = {
 	],
 };
 
+// CI restores node_modules across jobs, but each runner only builds once.
+if (isProduction && !process.env.CI) {
+	for (const config of [newConfig, lottieConfig]) {
+		config.cache = {
+			type: 'filesystem',
+			buildDependencies: {
+				config: [__filename, require.resolve('./package-lock.json')],
+			},
+		};
+	}
+}
+
 module.exports = [newConfig, lottieConfig];
