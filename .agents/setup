@@ -10,6 +10,8 @@ step() { echo "==> $1 ($(date +%T))"; }
 
 # Large downloads run alongside the rest, so a slow network does not push setup past
 # Amp's 20-minute limit. `finish` waits for one, prints its output, and fails with it.
+# They start after Ghost Kit's npm ci: run during it, they share its bandwidth and
+# disk and double its time, while the builds after it leave the network idle.
 jobs_dir="$(mktemp -d)"
 background() {
 	step "$1, in the background"
@@ -46,7 +48,6 @@ fi
 pull_wp_env_images() {
 	printf '%s\n' wordpress:latest wordpress:cli mariadb:lts | xargs -P3 -n1 docker pull -q
 }
-background "wp-env images" pull_wp_env_images
 
 # The toolkit runs PHPCS on the host only when host PHP is `nkPluginToolkit.hostPhp`
 # from package.json; Debian ships another minor, so it comes from sury.
@@ -99,7 +100,6 @@ playwright_version="$(jq -r '.packages["node_modules/playwright"].version' "$rep
 install_chromium() {
 	cd "$HOME" && npx -y "playwright@$playwright_version" install --with-deps --only-shell chromium
 }
-background "Playwright $playwright_version Chromium" install_chromium
 
 # npm ci always deletes node_modules; skip it while the installed tree is newer than the lockfile.
 install_deps() {
@@ -118,6 +118,8 @@ build_assets() {
 
 step "Ghost Kit dependencies"
 install_deps "$repo"
+background "wp-env images" pull_wp_env_images
+background "Playwright $playwright_version Chromium" install_chromium
 step "Ghost Kit assets"
 build_assets "$repo"
 
