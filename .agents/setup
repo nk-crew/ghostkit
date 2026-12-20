@@ -38,10 +38,6 @@ if ! docker info >/dev/null 2>&1 && sudo docker info >/dev/null 2>&1; then
 	sudo systemctl restart docker.socket
 	sudo systemctl start docker
 fi
-if ! docker compose version >/dev/null 2>&1; then
-	sudo apt-get update -qq
-	sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq docker-compose-plugin
-fi
 
 # The base images wp-env builds and runs every check site from (no phpVersion in .wp-env.json).
 # Pulling them here keeps about 2 GB of downloads out of the first check in each orb.
@@ -53,13 +49,16 @@ pull_wp_env_images() {
 # from package.json; Debian ships another minor, so it comes from sury.
 php_version="$(jq -r '.nkPluginToolkit.hostPhp' "$repo/package.json")"
 
-step "System packages: PHP $php_version, unzip"
+step "System packages: PHP $php_version, unzip, Docker plugins"
 sury_list=/etc/apt/sources.list.d/php-sury.list
 if [ ! -f "$sury_list" ]; then
 	curl -fsSL --compressed https://packages.sury.org/php/apt.gpg | sudo tee /usr/share/keyrings/php-sury.gpg >/dev/null
 	echo "deb [signed-by=/usr/share/keyrings/php-sury.gpg] https://packages.sury.org/php/ $(. /etc/os-release && echo "$VERSION_CODENAME") main" | sudo tee "$sury_list" >/dev/null
 fi
 packages=(unzip)
+docker compose version >/dev/null 2>&1 || packages+=(docker-compose-plugin)
+# BuildKit retains the expensive package layers after nk-check removes the site images.
+docker buildx version >/dev/null 2>&1 || packages+=(docker-buildx-plugin)
 for ext in cli xml mbstring curl zip intl; do packages+=("php$php_version-$ext"); done
 missing=()
 for p in "${packages[@]}"; do
@@ -94,11 +93,12 @@ for profile in "$HOME/.bash_profile" "$HOME/.profile"; do
 done
 export PATH="$node_dir/bin:$PATH"
 
-# The lockfile's Playwright picks the browser build; $HOME keeps npx off the node_modules npm ci rewrites.
 # No spec carries a @webkit or @firefox tag and the Chromium project runs headless, so the shell is enough.
-playwright_version="$(jq -r '.packages["node_modules/playwright"].version' "$repo/package-lock.json")"
 install_chromium() {
-	cd "$HOME" && npx -y "playwright@$playwright_version" install --with-deps --only-shell chromium
+	local playwright="$repo/node_modules/.bin/playwright"
+	# A restored snapshot normally has the system packages. Avoid an apt update in that case.
+	"$playwright" install-deps --dry-run chromium || "$playwright" install-deps chromium
+	"$playwright" install --only-shell chromium
 }
 
 # npm ci always deletes node_modules; skip it while the installed tree is newer than the lockfile.
@@ -119,7 +119,7 @@ build_assets() {
 step "Ghost Kit dependencies"
 install_deps "$repo"
 background "wp-env images" pull_wp_env_images
-background "Playwright $playwright_version Chromium" install_chromium
+background "Playwright Chromium" install_chromium
 step "Ghost Kit assets"
 build_assets "$repo"
 
@@ -130,7 +130,7 @@ if [ -f "$pro/package.json" ]; then
 	build_assets "$pro"
 fi
 
-finish "Playwright $playwright_version Chromium"
+finish "Playwright Chromium"
 finish "wp-env images"
 rm -rf "$jobs_dir"
 
