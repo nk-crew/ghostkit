@@ -38,10 +38,6 @@ if ! docker info >/dev/null 2>&1 && sudo docker info >/dev/null 2>&1; then
 	sudo systemctl restart docker.socket
 	sudo systemctl start docker
 fi
-if ! docker compose version >/dev/null 2>&1; then
-	sudo apt-get update -qq
-	sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq docker-compose-plugin
-fi
 
 # The base images wp-env builds and runs every check site from (no phpVersion in .wp-env.json).
 # Pulling them here keeps about 2 GB of downloads out of the first check in each orb.
@@ -53,13 +49,16 @@ pull_wp_env_images() {
 # from package.json; Debian ships another minor, so it comes from sury.
 php_version="$(jq -r '.nkPluginToolkit.hostPhp' "$repo/package.json")"
 
-step "System packages: PHP $php_version, unzip"
+step "System packages: PHP $php_version, unzip, Docker plugins"
 sury_list=/etc/apt/sources.list.d/php-sury.list
 if [ ! -f "$sury_list" ]; then
 	curl -fsSL --compressed https://packages.sury.org/php/apt.gpg | sudo tee /usr/share/keyrings/php-sury.gpg >/dev/null
 	echo "deb [signed-by=/usr/share/keyrings/php-sury.gpg] https://packages.sury.org/php/ $(. /etc/os-release && echo "$VERSION_CODENAME") main" | sudo tee "$sury_list" >/dev/null
 fi
 packages=(unzip)
+docker compose version >/dev/null 2>&1 || packages+=(docker-compose-plugin)
+# BuildKit retains the expensive package layers after nk-check removes the site images.
+docker buildx version >/dev/null 2>&1 || packages+=(docker-buildx-plugin)
 for ext in cli xml mbstring curl zip intl; do packages+=("php$php_version-$ext"); done
 missing=()
 for p in "${packages[@]}"; do
