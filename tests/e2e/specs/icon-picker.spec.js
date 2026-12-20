@@ -812,6 +812,10 @@ test.describe('registered icons', () => {
 		editor,
 		page,
 	}) => {
+		await admin.createNewPost({ showWelcomeGuide: false });
+		const toggles = page.locator(
+			'.block-editor-block-inspector .ghostkit-component-icon-picker-toggle-indicator'
+		);
 		for (const [name, inCanvas] of [
 			['ghostkit/alert', true],
 			['ghostkit/carousel', false],
@@ -820,15 +824,13 @@ test.describe('registered icons', () => {
 			['ghostkit/testimonial', true],
 			['ghostkit/video', true],
 		]) {
-			await admin.createNewPost({ showWelcomeGuide: false });
+			await editor.setContent('');
+			await expect(toggles).toHaveCount(0);
 			await editor.insertBlock({ name });
 			await editor.openDocumentSettingsSidebar();
 
 			const previews = editor.canvas.locator(
 				`[data-type="${name}"] .ghostkit-component-icon-picker-preview`
-			);
-			const toggles = page.locator(
-				'.block-editor-block-inspector .ghostkit-component-icon-picker-toggle-indicator'
 			);
 
 			if (inCanvas) {
