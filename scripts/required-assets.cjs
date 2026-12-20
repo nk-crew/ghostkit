@@ -48,21 +48,20 @@ async function checkBuild() {
 		);
 		if (watch) {
 			const [, port, id] = watch;
-			try {
+			// Node can bind localhost to ::1 while fetch resolves only IPv4.
+			for (const host of ['127.0.0.1', '[::1]']) {
 				const response = await fetch(
-					`http://localhost:${port}/runtime.js`,
+					`http://${host}:${port}/runtime.js`,
 					{
 						method: 'HEAD',
 						redirect: 'error',
 					}
-				);
+				).catch(() => null);
 				if (
-					response.ok &&
+					response?.ok &&
 					response.headers.get('X-Webpack-Build') === id
 				)
 					return;
-			} catch {
-				// The dev server has stopped.
 			}
 		}
 	}
