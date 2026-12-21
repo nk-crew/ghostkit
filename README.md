@@ -33,7 +33,7 @@ Ghost Kit enhances the WordPress editing experience with a comprehensive collect
 ### Prerequisites
 
 - PHP >= 8.3
-- Node.js 22 LTS, at least 22.22.2
+- Node.js 24 LTS, at least 24.18
 - Composer >= 2.0
 
 ### Getting Started
@@ -70,7 +70,7 @@ pnpm run format:css  # Fix CSS code
 
 ### Testing
 
-Use Node.js 22 on macOS or Linux for the local checks.
+Use Node.js 24 on macOS or Linux for the local checks.
 Install [Docker](https://www.docker.com/) and run `pnpm exec playwright install chromium`.
 Build the plugin assets before running a focused check in a fresh checkout or after
 changing an asset source.
