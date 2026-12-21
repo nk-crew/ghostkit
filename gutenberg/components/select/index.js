@@ -1,37 +1,47 @@
+import { useRefEffect } from '@wordpress/compose';
+import { useState } from '@wordpress/element';
 import classnames from 'classnames/dedupe';
 import selectStyles from 'gutenberg-react-select-styles';
 import Select, { components } from 'react-select';
-import { AutoSizer, List } from 'react-virtualized';
+import { List } from 'react-virtualized';
 
 const rowHeight = 26;
 
 function MenuList(props) {
 	const { children, maxHeight } = props;
+	const [width, setWidth] = useState(0);
+
+	// react-virtualized 10 dropped AutoSizer, and List needs a width in pixels.
+	const ref = useRefEffect((node) => {
+		const observer = new ResizeObserver(([entry]) => {
+			setWidth(entry.contentRect.width);
+		});
+		observer.observe(node);
+		return () => observer.disconnect();
+	}, []);
 
 	if (!children.length) {
 		return null;
 	}
 
 	return (
-		<AutoSizer disableHeight>
-			{({ width }) => {
-				return (
-					<List
-						height={maxHeight}
-						rowCount={children.length}
-						rowHeight={rowHeight}
-						rowRenderer={({ index, key, style }) => {
-							return (
-								<div key={key} style={style}>
-									{children[index]}
-								</div>
-							);
-						}}
-						width={width}
-					/>
-				);
-			}}
-		</AutoSizer>
+		<div ref={ref}>
+			{width > 0 && (
+				<List
+					height={maxHeight}
+					rowCount={children.length}
+					rowHeight={rowHeight}
+					rowRenderer={({ index, key, style }) => {
+						return (
+							<div key={key} style={style}>
+								{children[index]}
+							</div>
+						);
+					}}
+					width={width}
+				/>
+			)}
+		</div>
 	);
 }
 

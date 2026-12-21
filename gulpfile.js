@@ -1,12 +1,11 @@
-const { statSync } = require('node:fs');
+const { rmSync, statSync } = require('node:fs');
 const path = require('path');
+const { parseArgs } = require('node:util');
 
 const gulp = require('gulp');
 const assets = require('./scripts/required-assets.cjs');
-const zip = require('gulp-zip');
-const del = require('del');
+const zip = require('gulp-zip').default;
 const changeFileContent = require('gulp-change-file-content');
-const yargs = require('yargs');
 const parseVersionString = require('parse-version-string').default;
 
 const pkg = require('./package.json');
@@ -55,12 +54,15 @@ const zipFiles = [
 gulp.task('bump', (done) => {
 	let newVersion = '';
 
-	const { argv } = yargs(process.argv.slice(2));
+	const { type } = parseArgs({
+		options: { type: { type: 'string' } },
+		strict: false,
+	}).values;
 	const { major, minor, preReleaseType, preReleaseIncrement } =
 		currentVersionData;
 	let { patch } = currentVersionData;
 
-	switch (argv.type) {
+	switch (type) {
 		case 'major':
 			newVersion = `${(major || 0) + 1}.0.0`;
 			break;
@@ -116,8 +118,8 @@ gulp.task('bump', (done) => {
 	done();
 });
 
-gulp.task('zip-clean', () => {
-	return del(`${zipDist}/**`, { force: true });
+gulp.task('zip-clean', async () => {
+	rmSync(zipDist, { recursive: true, force: true });
 });
 
 gulp.task('zip-copy-files', () => {

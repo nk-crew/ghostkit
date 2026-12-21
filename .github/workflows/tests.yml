@@ -37,7 +37,7 @@ jobs:
       - uses: actions/checkout@v4
 
       ##
-      # Before the Node setup, because `npm ci` triggers the `postinstall` script
+      # Before the Node setup, because `pnpm install` runs the `postinstall` script
       # and that runs `composer install`. With this step after it, the PHP
       # dependencies were resolved against whatever PHP the runner image ships
       # rather than against matrix.php, so the matrix quietly tested one
@@ -60,7 +60,7 @@ jobs:
       # setup-node runs postinstall (including Composer) even on a cache hit.
       - name: Lint JS + CSS
         if: matrix.wordpress == 'latest'
-        run: npm run lint
+        run: pnpm run lint
 
       # Only the `previous` legs need to resolve a version; the others let
       # wp-env track WordPress trunk. Replaces a dedicated job that spent a whole
@@ -91,13 +91,13 @@ jobs:
           echo "WP_ENV_CORE=https://wordpress.org/wordpress-${PREVIOUS_WP_VERSION}.zip" >> "$GITHUB_ENV"
 
       - name: Build and verify the release archive
-        run: npm run build:prod
+        run: pnpm run build:prod
 
       - name: Running unit tests
         run: |
           set -o pipefail
           mkdir -p artifacts
-          npm run test:unit:php -- --log-junit=/var/www/html/wp-content/plugins/ghostkit/artifacts/phpunit.xml | tee phpunit.log
+          pnpm run test:unit:php --log-junit=/var/www/html/wp-content/plugins/ghostkit/artifacts/phpunit.xml | tee phpunit.log
 
       - name: Archive PHPUnit timing report
         if: ${{ always() && !cancelled() }}
@@ -133,15 +133,15 @@ jobs:
         run: |
           docker -v || true
           docker compose version || true
-          npm --version || true
+          pnpm --version || true
           node --version || true
           docker ps -a || true
-          npm run wp-env run tests-mysql mysql -- --version || true
-          npm run wp-env run tests-wordpress php -- --version || true
-          npm run wp-env run tests-wordpress php -m || true
-          npm run wp-env run tests-wordpress php -i || true
-          npm run wp-env run tests-wordpress /var/www/html/wp-content/plugins/ghostkit/vendor/bin/phpunit -- --version || true
-          npm run wp-env run tests-wordpress locale -a || true
+          pnpm run wp-env run tests-mysql mysql -- --version || true
+          pnpm run wp-env run tests-wordpress php -- --version || true
+          pnpm run wp-env run tests-wordpress php -m || true
+          pnpm run wp-env run tests-wordpress php -i || true
+          pnpm run wp-env run tests-wordpress /var/www/html/wp-content/plugins/ghostkit/vendor/bin/phpunit -- --version || true
+          pnpm run wp-env run tests-wordpress locale -a || true
 
   phpcs:
     name: PHP coding standards

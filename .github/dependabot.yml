@@ -1,7 +1,7 @@
 version: 2
 updates:
   - package-ecosystem: npm
-    directory: "/"
+    directory: '/'
     schedule:
       interval: monthly
     open-pull-requests-limit: 0
@@ -13,7 +13,7 @@ updates:
           - patch
           - minor
         patterns:
-          - "*"
+          - '*'
       security-development:
         applies-to: security-updates
         dependency-type: development
@@ -21,9 +21,9 @@ updates:
           - patch
           - minor
         patterns:
-          - "*"
+          - '*'
   - package-ecosystem: composer
-    directory: "/"
+    directory: '/'
     schedule:
       interval: monthly
     open-pull-requests-limit: 0
@@ -35,7 +35,7 @@ updates:
           - patch
           - minor
         patterns:
-          - "*"
+          - '*'
       security-development:
         applies-to: security-updates
         dependency-type: development
@@ -43,9 +43,9 @@ updates:
           - patch
           - minor
         patterns:
-          - "*"
+          - '*'
   - package-ecosystem: github-actions
-    directory: "/"
+    directory: '/'
     schedule:
       interval: monthly
     open-pull-requests-limit: 0
@@ -56,4 +56,4 @@ updates:
           - patch
           - minor
         patterns:
-          - "*"
+          - '*'

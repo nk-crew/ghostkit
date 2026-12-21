@@ -17,7 +17,7 @@ const anchors = {};
 const getTextWithoutMarkup = (text) => {
 	const dummyElement = document.createElement('div');
 	dummyElement.innerHTML = text;
-	return dummyElement.innerText;
+	return dummyElement.textContent;
 };
 
 /**

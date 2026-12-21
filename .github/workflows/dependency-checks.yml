@@ -15,7 +15,8 @@ on:
       - composer.lock
       - gulpfile.js
       - languages/**
-      - package-lock.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
       - package.json
       - patches/**
       - scripts/**
@@ -38,7 +39,7 @@ jobs:
           php-version: '8.3'
           coverage: none
       - uses: ./.github/setup-node
-      - run: npm run lint
+      - run: pnpm run lint
       - name: Check that generated files are untracked
         run: |
           tracked=$(git ls-files --cached --ignored --exclude-standard -- build assets/vendor languages)
@@ -46,4 +47,4 @@ jobs:
             printf 'Generated files in Git:\n%s\n' "$tracked"
             exit 1
           fi
-      - run: npm run build:prod
+      - run: pnpm run build:prod

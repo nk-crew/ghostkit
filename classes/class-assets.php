@@ -508,7 +508,7 @@ JS;
 
 		// Motion.
 		if ( apply_filters( 'gkt_enqueue_plugin_motion', true ) ) {
-			self::register_script( 'motion', 'assets/vendor/motion/dist/motion.min', array(), '14.14.0' );
+			self::register_script( 'motion', 'assets/vendor/motion/dist/motion.min', array(), '15.0.3' );
 
 			$js_deps[] = 'motion';
 		}

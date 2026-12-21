@@ -72,13 +72,13 @@
 			}
 
 			.ghostkit-customizer-list-info-id {
-				word-break: break-word;
+				overflow-wrap: anywhere;
 				opacity: 0.3;
 			}
 
 			.ghostkit-customizer-list-info-default {
 				margin-left: auto;
-				word-break: break-word;
+				overflow-wrap: anywhere;
 				opacity: 0.3;
 
 				span {

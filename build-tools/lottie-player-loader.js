@@ -17,7 +17,7 @@ module.exports = function loadLottiePlayer(source) {
 		readFileSync(svg, 'utf8').includes('setExpressionsPlugin(Expressions)')
 	) {
 		throw new Error(
-			'The Ghost Kit Lottie patch is missing. Run npm run postinstall before building.'
+			'The Ghost Kit Lottie patch is missing. Run pnpm install before building.'
 		);
 	}
 

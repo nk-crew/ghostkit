@@ -38,7 +38,7 @@ jobs:
       - uses: ./.github/setup-node
 
       - name: Build and verify the release archive
-        run: npm run build:prod
+        run: pnpm run build:prod
 
       - name: Install SVN
         run: |
