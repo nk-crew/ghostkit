@@ -10,24 +10,32 @@ permissions:
 
 jobs:
   test-php:
-    name: PHP ${{ matrix.php }}${{ matrix.wordpress == 'previous' && ' (previous WP)' || '' }}
+    name: PHP ${{ matrix.php }} (${{ matrix.wordpress }}, ${{ matrix.cpu }} vCPU)
     # 2 vCPU, not 4: PHPUnit is single-threaded and the rest of the job waits on
     # Docker and the network. Blacksmith bills per vCPU and meters the free tier
     # in 2 vCPU minutes, so a 4 vCPU runner costs exactly double for no gain.
-    runs-on: blacksmith-2vcpu-ubuntu-2604
+    runs-on: blacksmith-${{ matrix.cpu }}vcpu-ubuntu-2604
     timeout-minutes: 20
     if: ${{ github.repository == 'nk-crew/ghostkit' }}
     strategy:
-      fail-fast: true
+      fail-fast: false
       matrix:
         # Corners only. Adjacent PHP minors run the same code paths through the
         # same suite, so the extra legs were re-proving the first two; the static
         # compatibility guarantee across the whole supported range comes from the
         # PHPCompatibility sniffs in the phpcs job, not from here.
         include:
-          - php: "8.3"
+          - cpu: 2
+            php: "8.3"
             wordpress: "latest"
-          - php: "8.3"
+          - cpu: 4
+            php: "8.3"
+            wordpress: "latest"
+          - cpu: 2
+            php: "8.3"
+            wordpress: "previous"
+          - cpu: 4
+            php: "8.3"
             wordpress: "previous"
 
     env:
@@ -103,7 +111,7 @@ jobs:
         if: ${{ always() && !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: phpunit-${{ matrix.php }}-${{ matrix.wordpress }}
+          name: phpunit-${{ matrix.php }}-${{ matrix.wordpress }}-${{ matrix.cpu }}vcpu
           path: artifacts/phpunit.xml
 
       # Verifies that PHPUnit actually runs in the first place. We want visibility
@@ -142,6 +150,32 @@ jobs:
           pnpm run wp-env run tests-wordpress php -i || true
           pnpm run wp-env run tests-wordpress /var/www/html/wp-content/plugins/ghostkit/vendor/bin/phpunit -- --version || true
           pnpm run wp-env run tests-wordpress locale -a || true
+
+  lint-build:
+    name: Lint and build (${{ matrix.cpu }} vCPU)
+    runs-on: blacksmith-${{ matrix.cpu }}vcpu-ubuntu-2604
+    strategy:
+      fail-fast: false
+      matrix:
+        cpu: [2, 4]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          coverage: none
+      - uses: ./.github/setup-node
+      - run: pnpm run lint
+      - name: Check that generated files are untracked
+        run: |
+          tracked=$(git ls-files --cached --ignored --exclude-standard -- build assets/vendor languages)
+          if [[ -n "$tracked" ]]; then
+            printf 'Generated files in Git:\n%s\n' "$tracked"
+            exit 1
+          fi
+      - run: pnpm run build:prod
 
   phpcs:
     name: PHP coding standards

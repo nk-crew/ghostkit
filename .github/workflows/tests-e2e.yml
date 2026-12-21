@@ -10,14 +10,14 @@ permissions:
 
 jobs:
   playwright:
-    name: Playwright (WP ${{ matrix.wp.name }})
+    name: Playwright (WP ${{ matrix.wp.name }}, ${{ matrix.cpu }} vCPU)
     # 2 vCPU, not 4. `workers: 1` does not make this job single-threaded -- the
     # browser and the wp-env stack use the other cores, and measuring the switch
     # showed `playwright test` getting 40-70% slower. It still wins: Blacksmith
     # bills per vCPU and meters the free tier in 2 vCPU minutes, so halving the
     # rate more than covers the extra wall time. Move back to 4 vCPU if a slower
     # release stops being worth the saving.
-    runs-on: blacksmith-2vcpu-ubuntu-2604
+    runs-on: blacksmith-${{ matrix.cpu }}vcpu-ubuntu-2604
     timeout-minutes: 30
     if: ${{ github.repository == 'nk-crew/ghostkit' }}
     # A WordPress trunk breakage is reported but does not block a release.
@@ -26,6 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        cpu: [2, 4]
         wp:
           # The version .wp-env.json resolves to (latest release).
           - name: latest
@@ -81,7 +82,7 @@ jobs:
         uses: actions/upload-artifact@v4
         if: ${{ always() && !cancelled() }}
         with:
-          name: failures-artifacts-wp-${{ matrix.wp.name }}
+          name: failures-artifacts-wp-${{ matrix.wp.name }}-${{ matrix.cpu }}vcpu
           path: |
             artifacts/test-results
             artifacts/playwright.json
