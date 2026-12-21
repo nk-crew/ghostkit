@@ -125,15 +125,22 @@ install_chromium() {
 # rewrites only the packages that changed. The marker holds every input of that install.
 npm_deps() (
 	cd "$1"
-	local marker=node_modules/.amp-setup inputs lock
-	inputs="$(node -v; sha256sum package-lock.json
+	local marker=node_modules/.amp-setup lock
+	inputs() {
+		node -v
+		sha256sum package-lock.json
 		find . -name package.json -not -path '*/node_modules/*' -print0 | sort -z | xargs -0 sha256sum
-		[ ! -f .npmrc ] || sha256sum .npmrc)"
-	if [ -f "$marker" ] && [ "$(<"$marker")" = "$inputs" ]; then
+		[ ! -f .npmrc ] || sha256sum .npmrc
+		[ ! -d patches ] || find patches -type f -print0 | sort -z | xargs -0 sha256sum
+	}
+	# A manual `npm install` rewrites npm's own record of the tree after the marker.
+	if [ -f "$marker" ] && [ "$(<"$marker")" = "$(inputs)" ] && [ ! node_modules/.package-lock.json -nt "$marker" ]; then
 		echo "npm: up to date in $1"
 		return
 	fi
-	if [ -f "$marker" ]; then
+	# npm install keeps a package whose version did not change, so a removed or changed patch
+	# would stay applied to it.
+	if [ -f "$marker" ] && diff -q <(grep '  patches/' "$marker") <(inputs | grep '  patches/') >/dev/null; then
 		lock="$(mktemp)"
 		cp package-lock.json "$lock"
 		npm install --no-audit --no-fund && cmp -s package-lock.json "$lock" || {
@@ -145,7 +152,8 @@ npm_deps() (
 		# Explicit, so a caller's `|| status=1` cannot turn off set -e and mark a failed install.
 		npm ci --no-audit --no-fund || return 1
 	fi
-	printf '%s\n' "$inputs" >"$marker"
+	# After the install, so the key includes the submodule Ghost Kit Pro's postinstall checks out.
+	inputs >"$marker"
 )
 
 # npm runs postinstall's `composer install` only when it installs, so vendor/ follows
