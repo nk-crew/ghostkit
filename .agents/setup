@@ -117,11 +117,12 @@ install_chromium() {
 	"$playwright" install --only-shell chromium
 }
 
-# Both installs run the postinstall, which runs `composer install`.
 # A frozen pnpm install rewrites only the packages that changed, so a project snapshot,
 # which stores every rewritten file again, stays small. It also applies the patches.
+# With nothing to change it skips the postinstall, so Composer runs on its own.
 step "Ghost Kit dependencies"
 (cd "$repo" && pnpm install --frozen-lockfile)
+composer --working-dir="$repo" install --no-interaction --no-progress
 background "wp-env images" pull_wp_env_images
 background "Playwright Chromium" install_chromium
 

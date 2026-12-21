@@ -57,7 +57,7 @@ jobs:
       - name: Setup Node.js and install dependencies
         uses: ./.github/setup-node
 
-      # setup-node runs postinstall (including Composer) even on a cache hit.
+      # The install in setup-node runs postinstall, which installs the Composer packages.
       - name: Lint JS + CSS
         if: matrix.wordpress == 'latest'
         run: pnpm run lint
