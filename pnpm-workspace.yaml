@@ -23,10 +23,10 @@ overrides:
   react: ^18.3.1
   react-dom: ^18.3.1
 
-# pnpm skips releases younger than a day. Our own toolkit ships fixes the
-# plugins take the same day.
+# Keep the one-day release age for third-party packages.
 minimumReleaseAgeExclude:
-  - "@nk-crew/plugin-toolkit"
+  - "@nk-crew/*"
+  - "@reuse-sh/*"
 
 patchedDependencies:
   gist-simple@2.1.0: patches/gist-simple@2.1.0.patch
