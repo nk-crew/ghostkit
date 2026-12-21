@@ -32,6 +32,7 @@ WordPress plugin: large set of Gutenberg blocks and related editor/settings UI (
   and Composer dependencies when available, with Docker as a fallback.
 - Run `npm run play` for visual QA. It activates the actual Ghost Kit checkout
   in SQLite-backed WordPress Playground. Use the MariaDB checks for database behavior.
+- Orb setup installs only Ghost Kit. Run `.agents/setup ghostkit-pro` before working in `../repos/ghostkit-pro`.
 - In Linux orbs, repeat focused checks directly. The toolkit restores a clean database on its own site. Prefix a check with `NK_CHECK_FRESH=1` to remove that site and run once on a fresh one. Keep `npm run env:start` for manual development.
 
 ## CI
