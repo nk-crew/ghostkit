@@ -1,13 +1,13 @@
-name: 'Setup Node.js and install dependencies'
-description: 'Configure Node.js and pnpm, then install the dependencies from the lockfile.'
+name: "Setup Node.js and install dependencies"
+description: "Configure Node.js and pnpm, then install the dependencies from the lockfile."
 inputs:
   node-version:
-    description: 'Optional. The Node.js version to use. When not specified, the version specified in .nvmrc will be used.'
+    description: "Optional. The Node.js version to use. When not specified, the version specified in .nvmrc will be used."
     required: false
     type: string
 
 runs:
-  using: 'composite'
+  using: "composite"
   steps:
     # Installs the pnpm version from `packageManager` in package.json.
     - uses: pnpm/action-setup@v6
@@ -15,7 +15,7 @@ runs:
     - name: Use desired version of Node.js
       uses: actions/setup-node@v7
       with:
-        node-version-file: '.nvmrc'
+        node-version-file: ".nvmrc"
         node-version: ${{ inputs.node-version }}
         cache: pnpm
 

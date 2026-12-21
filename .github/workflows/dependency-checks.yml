@@ -29,14 +29,14 @@ permissions:
 jobs:
   lint-build:
     name: Lint and build
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
+          php-version: "8.3"
           coverage: none
       - uses: ./.github/setup-node
       - run: pnpm run lint

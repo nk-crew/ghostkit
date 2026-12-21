@@ -14,7 +14,7 @@ jobs:
     # 2 vCPU, not 4: PHPUnit is single-threaded and the rest of the job waits on
     # Docker and the network. Blacksmith bills per vCPU and meters the free tier
     # in 2 vCPU minutes, so a 4 vCPU runner costs exactly double for no gain.
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     timeout-minutes: 20
     if: ${{ github.repository == 'nk-crew/ghostkit' }}
     strategy:
@@ -25,10 +25,10 @@ jobs:
         # compatibility guarantee across the whole supported range comes from the
         # PHPCompatibility sniffs in the phpcs job, not from here.
         include:
-          - php: '8.3'
-            wordpress: 'latest'
-          - php: '8.3'
-            wordpress: 'previous'
+          - php: "8.3"
+            wordpress: "latest"
+          - php: "8.3"
+            wordpress: "previous"
 
     env:
       WP_ENV_PHP_VERSION: ${{ matrix.php }}
@@ -46,7 +46,7 @@ jobs:
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '${{ matrix.php }}'
+          php-version: "${{ matrix.php }}"
           ini-file: development
           coverage: none
 
@@ -145,7 +145,7 @@ jobs:
 
   phpcs:
     name: PHP coding standards
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     timeout-minutes: 20
 
     steps:
@@ -155,7 +155,7 @@ jobs:
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
+          php-version: "8.3"
           coverage: none
           tools: cs2pr
 

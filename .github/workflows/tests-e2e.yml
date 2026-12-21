@@ -17,7 +17,7 @@ jobs:
     # bills per vCPU and meters the free tier in 2 vCPU minutes, so halving the
     # rate more than covers the extra wall time. Move back to 4 vCPU if a slower
     # release stops being worth the saving.
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     timeout-minutes: 30
     if: ${{ github.repository == 'nk-crew/ghostkit' }}
     # A WordPress trunk breakage is reported but does not block a release.
@@ -29,13 +29,19 @@ jobs:
         wp:
           # The version .wp-env.json resolves to (latest release).
           - name: latest
-            core: ''
+            core: ""
           # WordPress trunk, to catch breakage from the next release (7.2) early.
           - name: trunk
             core: WordPress/WordPress#master
 
     steps:
       - uses: actions/checkout@v4
+
+      - name: Set up PHP for Composer
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          coverage: none
 
       - name: Setup Node.js and install dependencies
         uses: ./.github/setup-node

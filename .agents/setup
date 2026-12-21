@@ -132,12 +132,11 @@ step "Ghost Kit assets"
 (cd "$repo" && pnpm run build:if-needed)
 
 # Ghost Kit's checks do not use the Pro checkout, so its 3 GB of dependencies stay out of
-# the project snapshot until someone works on Pro. Pro still installs with npm.
+# the project snapshot until someone works on Pro.
 if [ -n "$with_pro" ]; then
-	step "Ghost Kit Pro dependencies"
-	(cd "$pro" && npm ci --no-audit --no-fund)
-	step "Ghost Kit Pro assets"
-	(cd "$pro" && npm run build:if-needed)
+	step "Ghost Kit Pro dependencies and assets"
+	(cd "$pro" && "$repo/node_modules/.bin/nk-worktree-setup" --no-env)
+	pnpm --dir "$pro" run build:if-needed
 fi
 
 finish "Playwright Chromium"
