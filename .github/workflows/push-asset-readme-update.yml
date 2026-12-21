@@ -16,7 +16,7 @@ jobs:
   trunk:
     needs: changelog
     name: Push to trunk
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -52,6 +52,6 @@ jobs:
         uses: nk-crew/action-wordpress-plugin-asset-update@develop
         env:
           SLUG: ghostkit
-          IGNORE_OTHER_FILES: 'true'
+          IGNORE_OTHER_FILES: "true"
           SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
           SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}

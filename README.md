@@ -33,7 +33,7 @@ Ghost Kit enhances the WordPress editing experience with a comprehensive collect
 ### Prerequisites
 
 - PHP >= 8.3
-- Node.js 24 LTS, at least 24.18
+- Node.js 26 LTS
 - Composer >= 2.0
 
 ### Getting Started

@@ -5,18 +5,18 @@ nodeLinker: hoisted
 # None of these needs its install script: @parcel/watcher and
 # fs-ext-extra-prebuilt load prebuilt binaries, and core-js only prints a banner.
 allowBuilds:
-  '@parcel/watcher': false
+  "@parcel/watcher": false
   core-js: false
   core-js-pure: false
   fs-ext-extra-prebuilt: false
 
 # Security fixes the parent packages have not picked up yet.
 overrides:
-  '@php-wasm/xdebug-bridge>ws': ^8.23.0
-  '@wordpress/env>rimraf': ^6.1.4
-  '@wordpress/scripts>markdownlint-cli': ^0.50.1
-  '@wp-playground/cli>express': ^4.22.3
-  '@wp-playground/storage>isomorphic-git': ~1.38.8
+  "@php-wasm/xdebug-bridge>ws": ^8.23.0
+  "@wordpress/env>rimraf": ^6.1.4
+  "@wordpress/scripts>markdownlint-cli": ^0.50.1
+  "@wp-playground/cli>express": ^4.22.3
+  "@wp-playground/storage>isomorphic-git": ~1.38.8
   micromark-extension-math>katex: ^0.18.2
   nomnom>underscore: ^1.13.8
   # Match the React 18.3.1 that WordPress ships.
@@ -26,7 +26,7 @@ overrides:
 # pnpm skips releases younger than a day. Our own toolkit ships fixes the
 # plugins take the same day.
 minimumReleaseAgeExclude:
-  - '@nk-crew/plugin-toolkit'
+  - "@nk-crew/plugin-toolkit"
 
 patchedDependencies:
   gist-simple@2.1.0: patches/gist-simple@2.1.0.patch

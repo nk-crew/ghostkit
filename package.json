@@ -26,12 +26,12 @@
 		"test": "nk-check run -- pnpm run --sequential \"/^(lint|build:if-needed)$/\" && pnpm run check:phpunit",
 		"ci:local": "nk-check run -- pnpm run --sequential \"/^(build:prod|lint)$/\" && nk-check test -- pnpm run --sequential \"/^check:(phpcs|phpunit|playwright)$/\"",
 		"check:phpcs": "nk-check phpcs --host --",
-		"check:phpunit": "nk-check phpunit -- --verbose",
+		"check:phpunit": "nk-check phpunit --",
 		"check:playwright": "nk-check playwright --",
 		"test:e2e": "playwright test --config tests/e2e/playwright.config.js",
 		"test:e2e:ui": "playwright test --config tests/e2e/playwright.config.js --ui",
 		"pretest:unit:php": "pnpm run env:start",
-		"test:unit:php": "nk-wp-env run --env-cwd='wp-content/plugins/ghostkit' tests-wordpress vendor/bin/phpunit -c phpunit.xml.dist --verbose",
+		"test:unit:php": "nk-wp-env run --env-cwd='wp-content/plugins/ghostkit' tests-wordpress vendor/bin/phpunit -c phpunit.xml.dist",
 		"lint:readme": "node tests/readme/changelog.mjs",
 		"changelog:trim": "node tests/readme/changelog.mjs --trim",
 		"lint": "pnpm run \"/^lint:(readme|js|css)$/\"",
@@ -50,10 +50,10 @@
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.6.11",
-		"@nk-crew/plugin-toolkit": "^0.7.5",
+		"@nk-crew/plugin-toolkit": "^0.8.0",
 		"@playwright/test": "^1.66.1",
 		"@wordpress/e2e-test-utils-playwright": "^3.5.1",
-		"@wordpress/env": "~12.3.0",
+		"@wordpress/env": "^12.4.1",
 		"@wordpress/scripts": "^38.0.1",
 		"@wordpress/stylelint-config": "^28.0.1",
 		"@wp-playground/cli": "3.1.71",
@@ -108,6 +108,9 @@
 			"ghostkit",
 			"gutenberg-test-plugin-disables-the-css-animations"
 		]
+	},
+	"engines": {
+		"node": ">=26"
 	},
 	"packageManager": "pnpm@12.30.1"
 }

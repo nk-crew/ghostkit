@@ -28,6 +28,7 @@ WordPress plugin: large set of Gutenberg blocks and related editor/settings UI (
 Pass arguments to a script without `--`: pnpm hands `--` on to the script, and PHPUnit
 then reads `--filter` as a file name. Times are from an Amp orb with warm caches.
 
+- Use Node 26 and pnpm. For a fresh worktree, `npm exec --package=@nk-crew/plugin-toolkit -- nk-worktree-setup --no-env` installs dependencies from the checkout's lockfile. Omit `--no-env` to also start WordPress.
 - `pnpm install` takes under a second when nothing changed and about 10 s into an
   empty `node_modules`.
 - Use `pnpm run build:if-needed` before focused checks after changing asset sources.
@@ -35,6 +36,7 @@ then reads `--filter` as a file name. Times are from an Amp orb with warm caches
 - Run `pnpm run check:phpunit --filter BreakpointsCssTest` (about 10 s) or
   `pnpm run check:playwright --project=chromium breakpoints.spec.js` (about 12 s) while
   iterating. The whole PHPUnit suite also takes about 10 s; all Playwright specs take 3 to 4.5 min.
+- Keep PHPUnit on 9.6 while tests use WordPress's `test-*.php` filenames. PHPUnit 12 expects filenames to match the test classes and discovers no tests here.
 - Run `pnpm run check:phpcs` (about 2 s) for PHP coding standards. It uses compatible host PHP
   and Composer dependencies when available, with Docker as a fallback.
 - `pnpm run lint` takes 1 to 3 s and `pnpm run build:prod` about 30 s.
