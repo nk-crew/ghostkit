@@ -25,12 +25,24 @@ WordPress plugin: large set of Gutenberg blocks and related editor/settings UI (
 
 ## Commands
 
+Pass arguments to a script without `--`: pnpm hands `--` on to the script, and PHPUnit
+then reads `--filter` as a file name. Times are from an Amp orb with warm caches.
+
+- `pnpm install` takes under a second when nothing changed and about 10 s into an
+  empty `node_modules`.
 - Use `pnpm run build:if-needed` before focused checks after changing asset sources.
-- Run `pnpm run check:phpunit --filter BreakpointsCssTest` or
-  `pnpm run check:playwright --project=chromium breakpoints.spec.js` while iterating.
-- Run `pnpm run check:phpcs` for PHP coding standards. It uses compatible host PHP
+  It returns at once when the build is current; a full build takes 25 to 40 s.
+- Run `pnpm run check:phpunit --filter BreakpointsCssTest` (about 10 s) or
+  `pnpm run check:playwright --project=chromium breakpoints.spec.js` (about 12 s) while
+  iterating. The whole PHPUnit suite also takes about 10 s; all Playwright specs take 3 to 4.5 min.
+- Run `pnpm run check:phpcs` (about 2 s) for PHP coding standards. It uses compatible host PHP
   and Composer dependencies when available, with Docker as a fallback.
-- Run `pnpm run play` for visual QA. It activates the actual Ghost Kit checkout
+- `pnpm run lint` takes 1 to 3 s and `pnpm run build:prod` about 30 s.
+- A check starts a new WordPress site when there is none, such as after a failed check
+  or with `NK_CHECK_FRESH=1`: add 30 to 60 s. The first check in a new orb also builds the
+  wp-env images and can take up to 25 min on a slow network. Both print
+  `Waiting for wp-env` every 30 s while they work.
+- Run `pnpm run play` for visual QA; it is ready in about 10 s. It activates the actual Ghost Kit checkout
   in SQLite-backed WordPress Playground. Use the MariaDB checks for database behavior.
 - Orb setup installs only Ghost Kit. Run `.agents/setup ghostkit-pro` before working in `../repos/ghostkit-pro`.
 - In Linux orbs, repeat focused checks directly. The toolkit restores a clean database on its own site. Prefix a check with `NK_CHECK_FRESH=1` to remove that site and run once on a fresh one. Keep `pnpm run env:start` for manual development.
@@ -38,7 +50,7 @@ WordPress plugin: large set of Gutenberg blocks and related editor/settings UI (
 ## CI
 
 `pnpm run ci:local` is the gate before a pull request. It runs the build, the
-linters, PHP coding standards, PHPUnit, and all Playwright tests. PHPUnit and
+linters, PHP coding standards, PHPUnit, and all Playwright tests, in 3 to 10 min. PHPUnit and
 Playwright take turns on one disposable MariaDB site. GitHub runs the focused
 Changelog check on pull requests that change the readme or its check.
 

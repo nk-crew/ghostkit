@@ -88,7 +88,7 @@
 		"lorem-ipsum": "^3.0.0",
 		"lottie-web": "5.13.0",
 		"luxon": "^3.7.2",
-		"markdown-it": "^15.1.1",
+		"markdown-it": "^14.3.4",
 		"motion": "^15.0.3",
 		"qs": "^6.17.2",
 		"raf-schd": "^4.0.3",

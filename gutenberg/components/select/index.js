@@ -11,7 +11,8 @@ function MenuList(props) {
 	const { children, maxHeight } = props;
 	const [width, setWidth] = useState(0);
 
-	// react-virtualized 10 dropped AutoSizer, and List needs a width in pixels.
+	// react-virtualized 10 dropped AutoSizer. List renders at full height from the
+	// start, so react-select places the menu before the width is known.
 	const ref = useRefEffect((node) => {
 		const observer = new ResizeObserver(([entry]) => {
 			setWidth(entry.contentRect.width);
@@ -26,21 +27,19 @@ function MenuList(props) {
 
 	return (
 		<div ref={ref}>
-			{width > 0 && (
-				<List
-					height={maxHeight}
-					rowCount={children.length}
-					rowHeight={rowHeight}
-					rowRenderer={({ index, key, style }) => {
-						return (
-							<div key={key} style={style}>
-								{children[index]}
-							</div>
-						);
-					}}
-					width={width}
-				/>
-			)}
+			<List
+				height={maxHeight}
+				rowCount={children.length}
+				rowHeight={rowHeight}
+				rowRenderer={({ index, key, style }) => {
+					return (
+						<div key={key} style={style}>
+							{children[index]}
+						</div>
+					);
+				}}
+				width={width}
+			/>
 		</div>
 	);
 }
