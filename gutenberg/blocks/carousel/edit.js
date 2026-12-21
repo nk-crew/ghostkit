@@ -315,7 +315,7 @@ export default function BlockEdit(props) {
               --gkt-carousel-gap: ${gap}px;
               --gkt-carousel-slides-per-view: ${
 					effect === 'fade' ? 1 : slidesPerView
-};
+				};
             }
           `}
 			/>

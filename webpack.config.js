@@ -378,7 +378,7 @@ if (isProduction && !process.env.CI) {
 		config.cache = {
 			type: 'filesystem',
 			buildDependencies: {
-				config: [__filename, require.resolve('./package-lock.json')],
+				config: [__filename, require.resolve('./pnpm-lock.yaml')],
 			},
 		};
 	}

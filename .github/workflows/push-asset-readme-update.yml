@@ -52,6 +52,6 @@ jobs:
         uses: nk-crew/action-wordpress-plugin-asset-update@develop
         env:
           SLUG: ghostkit
-          IGNORE_OTHER_FILES: "true"
+          IGNORE_OTHER_FILES: 'true'
           SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
           SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}

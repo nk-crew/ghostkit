@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prepares an Amp orb for wp-env and `npm run ci:local` in this plugin.
+# Prepares an Amp orb for wp-env and `pnpm run ci:local` in this plugin.
 # `.agents/setup ghostkit-pro` also prepares the Ghost Kit Pro checkout the project clones alongside.
 set -euo pipefail
 
@@ -23,7 +23,7 @@ step() { echo "==> $1 ($(date +%T))"; }
 
 # Large downloads run alongside the rest, so a slow network does not push setup past
 # Amp's 20-minute limit. `finish` waits for one, prints its output, and fails with it.
-# They start after Ghost Kit's npm ci: run during it, they share its bandwidth and
+# They start after Ghost Kit's install: run during it, they share its bandwidth and
 # disk and double its time, while the builds after it leave the network idle.
 jobs_dir="$(mktemp -d)"
 background() {
@@ -83,7 +83,7 @@ if ((${#missing[@]})); then
 fi
 sudo update-alternatives --set php "/usr/bin/php$php_version" >/dev/null
 
-# npm's postinstall runs `composer install`, so Composer comes before the npm dependencies.
+# The postinstall runs `composer install`, so Composer comes before the Node dependencies.
 step "Composer"
 if ! command -v composer >/dev/null; then
 	composer_dir="$(mktemp -d)"
@@ -106,11 +106,8 @@ for profile in "$HOME/.bash_profile" "$HOME/.profile"; do
 	grep -Fq "$node_dir/bin" "$profile" 2>/dev/null || echo "export PATH=\"$node_dir/bin:\$PATH\"" >>"$profile"
 done
 export PATH="$node_dir/bin:$PATH"
-# package-lock.json is written by npm 11, which records `libc`. Node 22's npm 10 drops it on
-# every `npm install`, and npm_deps then reinstalls the whole tree with npm ci.
-if [ "$(npm -v | cut -d. -f1)" -lt 11 ]; then
-	npm install -g --no-audit --no-fund npm@11
-fi
+# pnpm switches itself to the version in package.json's packageManager.
+command -v pnpm >/dev/null || npm install -g --no-audit --no-fund "$(jq -r .packageManager "$repo/package.json")"
 
 # No spec carries a @webkit or @firefox tag and the Chromium project runs headless, so the shell is enough.
 install_chromium() {
@@ -120,70 +117,27 @@ install_chromium() {
 	"$playwright" install --only-shell chromium
 }
 
-# Project snapshots are `docker commit` layers, so every file setup rewrites is stored again.
-# npm ci deletes and rewrites all of node_modules; after a successful install, npm install
-# rewrites only the packages that changed. The marker holds every input of that install.
-npm_deps() (
-	cd "$1"
-	local marker=node_modules/.amp-setup lock
-	inputs() {
-		node -v
-		sha256sum package-lock.json
-		find . -name package.json -not -path '*/node_modules/*' -print0 | sort -z | xargs -0 sha256sum
-		[ ! -f .npmrc ] || sha256sum .npmrc
-		[ ! -d patches ] || find patches -type f -print0 | sort -z | xargs -0 sha256sum
-	}
-	# A manual `npm install` rewrites npm's own record of the tree after the marker.
-	if [ -f "$marker" ] && [ "$(<"$marker")" = "$(inputs)" ] && [ ! node_modules/.package-lock.json -nt "$marker" ]; then
-		echo "npm: up to date in $1"
-		return
-	fi
-	# npm install keeps a package whose version did not change, so a removed or changed patch
-	# would stay applied to it.
-	if [ -f "$marker" ] && diff -q <(grep '  patches/' "$marker") <(inputs | grep '  patches/') >/dev/null; then
-		lock="$(mktemp)"
-		cp package-lock.json "$lock"
-		npm install --no-audit --no-fund && cmp -s package-lock.json "$lock" || {
-			cp "$lock" package-lock.json
-			npm ci --no-audit --no-fund || { rm -f "$lock"; return 1; }
-		}
-		rm -f "$lock"
-	else
-		# Explicit, so a caller's `|| status=1` cannot turn off set -e and mark a failed install.
-		npm ci --no-audit --no-fund || return 1
-	fi
-	# After the install, so the key includes the submodule Ghost Kit Pro's postinstall checks out.
-	inputs >"$marker"
-)
-
-# npm runs postinstall's `composer install` only when it installs, so vendor/ follows
-# composer.lock here too. It reuses what vendor/ has.
-composer_deps() {
-	composer --working-dir="$1" install --no-interaction --no-progress
-}
+# A frozen pnpm install rewrites only the packages that changed, so a project snapshot,
+# which stores every rewritten file again, stays small. It also applies the patches.
+# With nothing to change it skips the postinstall, so Composer runs on its own.
+step "Ghost Kit dependencies"
+(cd "$repo" && pnpm install --frozen-lockfile)
+composer --working-dir="$repo" install --no-interaction --no-progress
+background "wp-env images" pull_wp_env_images
+background "Playwright Chromium" install_chromium
 
 # The plugin serves CSS from `build/`, which Git ignores, and the focused checks do not build it.
 # Without it the breakpoints code has nothing to copy to uploads and its e2e spec fails.
-build_assets() {
-	(cd "$1" && npm run build:if-needed)
-}
-
-step "Ghost Kit dependencies"
-npm_deps "$repo"
-composer_deps "$repo"
-background "wp-env images" pull_wp_env_images
-background "Playwright Chromium" install_chromium
 step "Ghost Kit assets"
-build_assets "$repo"
+(cd "$repo" && pnpm run build:if-needed)
 
 # Ghost Kit's checks do not use the Pro checkout, so its 3 GB of dependencies stay out of
-# the project snapshot until someone works on Pro.
+# the project snapshot until someone works on Pro. Pro still installs with npm.
 if [ -n "$with_pro" ]; then
 	step "Ghost Kit Pro dependencies"
-	npm_deps "$pro"
-	composer_deps "$pro"
+	(cd "$pro" && npm ci --no-audit --no-fund)
 	step "Ghost Kit Pro assets"
-	build_assets "$pro"
+	(cd "$pro" && npm run build:if-needed)
 fi
 
 finish "Playwright Chromium"

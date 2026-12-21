@@ -8,5 +8,12 @@
 				"useValidAnchor": "off"
 			}
 		}
+	},
+	"markdown": {
+		"formatter": { "enabled": false },
+		"linter": { "enabled": false }
+	},
+	"yaml": {
+		"formatter": { "indentWidth": 2, "quoteStyle": "single" }
 	}
 }

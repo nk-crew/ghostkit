@@ -44,12 +44,12 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: |
             playwright-${{ runner.os }}-
 
       - name: Build editor and front-end assets
-        run: npm run build
+        run: pnpm run build
 
       # Chromium only. The shared preset gates its webkit and firefox projects
       # behind `@webkit` and `@firefox` tags and no spec carries either, so the
@@ -57,19 +57,19 @@ jobs:
       # spec and add the browser back here if that changes.
       - name: Install Playwright dependencies
         run: |
-          npx playwright install --with-deps --only-shell chromium
+          pnpm exec playwright install --with-deps --only-shell chromium
 
       - name: Install WordPress and start the server
         env:
           WP_ENV_CORE: ${{ matrix.wp.core }}
         run: |
-          npm run wp-env start
+          pnpm run wp-env start
 
       - name: Run the tests
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: artifacts/playwright.json
         run: |
-          xvfb-run --auto-servernum --server-args="-screen 0 1280x960x24" -- npm run test:e2e
+          xvfb-run --auto-servernum --server-args="-screen 0 1280x960x24" -- pnpm run test:e2e
 
       - name: Archive debug artifacts (screenshots, traces)
         uses: actions/upload-artifact@v4

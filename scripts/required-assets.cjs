@@ -69,7 +69,7 @@ async function checkBuild() {
 	for (const file of globSync(
 		[
 			'package.json',
-			'package-lock.json',
+			'pnpm-lock.yaml',
 			'webpack.config.js',
 			'babel.config.js',
 			'{assets,gutenberg,settings,blocks,components,store,build-tools}/**/*.{js,jsx,mjs,cjs,ts,tsx,json,scss,svg}',
