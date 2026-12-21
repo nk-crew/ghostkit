@@ -38,49 +38,49 @@ Ghost Kit enhances the WordPress editing experience with a comprehensive collect
 
 ### Getting Started
 
-Run `npm ci` and `npm run build` in a fresh checkout. Git tracks the sources.
-Both `npm run zip` and `npm run build:prod` regenerate translations and assets, then check the release archive.
+Install [pnpm](https://pnpm.io/installation), then run `pnpm install` and `pnpm run build` in a fresh checkout. Git tracks the sources.
+Both `pnpm run zip` and `pnpm run build:prod` regenerate translations and assets, then check the release archive.
 
 ### Development Commands
 
 ```bash
 # Start development with file watcher
-npm run dev
+pnpm run dev
 
 # Build for development
-npm run build
+pnpm run build
 
 # Build for production (with zip file)
-npm run build:prod
+pnpm run build:prod
 ```
 
 ### Code Quality
 
 ```bash
 # Linting
-npm run lint:php    # Check PHP code
-npm run lint:js     # Check JavaScript code
-npm run lint:css    # Check CSS code
+pnpm run lint:php    # Check PHP code
+pnpm run lint:js     # Check JavaScript code
+pnpm run lint:css    # Check CSS code
 
 # Auto-fixing
-npm run format:php  # Fix PHP code
-npm run format:js   # Fix JavaScript code
-npm run format:css  # Fix CSS code
+pnpm run format:php  # Fix PHP code
+pnpm run format:js   # Fix JavaScript code
+pnpm run format:css  # Fix CSS code
 ```
 
 ### Testing
 
 Use Node.js 22 on macOS or Linux for the local checks.
-Install [Docker](https://www.docker.com/) and run `npx playwright install chromium`.
+Install [Docker](https://www.docker.com/) and run `pnpm exec playwright install chromium`.
 Build the plugin assets before running a focused check in a fresh checkout or after
 changing an asset source.
 
 ```bash
-npm run build:if-needed
-npm run check:phpunit -- --filter BreakpointsCssTest
-npm run check:playwright -- --project=chromium breakpoints.spec.js
-npm run check:phpcs
-npm run ci:local
+pnpm run build:if-needed
+pnpm run check:phpunit --filter BreakpointsCssTest
+pnpm run check:playwright --project=chromium breakpoints.spec.js
+pnpm run check:phpcs
+pnpm run ci:local
 ```
 
 PHPUnit and Playwright create and clean up their own WordPress and MariaDB site.
@@ -89,14 +89,14 @@ PHPCS, PHPUnit, and the full Playwright suite in sequence. PHPCS uses the host
 when PHP and the installed Composer dependencies match the test environment.
 It uses Docker otherwise.
 
-Run `npm run play` for visual QA in WordPress Playground with the current
+Run `pnpm run play` for visual QA in WordPress Playground with the current
 Ghost Kit checkout active. Stop it with Ctrl+C. Playground uses SQLite,
 so use the Docker checks to verify database behavior.
 
-Run `npm run env:start` for a persistent development site.
+Run `pnpm run env:start` for a persistent development site.
 The main checkout is served on the usual 8888 (development) and 8889 (tests). A linked
 `git worktree` gets its own pair derived from its path, so several branches can run side by
-side; `npm run env:ports` prints where the current checkout is served.
+side; `pnpm run env:ports` prints where the current checkout is served.
 
 ## License
 

@@ -22,21 +22,19 @@ try {
 		? basename(temp) + '/status.json'
 		: relative(process.cwd(), output);
 	const args = [
-		'exec',
-		'--yes',
-		'--ignore-scripts',
-		'--package=@changesets/cli@2.29.8',
-		'--',
+		'--silent',
+		'--package=@changesets/cli@3.2.0',
+		'dlx',
 		'changeset',
 		'status',
 		'--output=' + outputPath,
 	];
 	const options = { stdio: ['ignore', 'inherit', 'inherit'] };
 	if (isWindows) {
-		// cmd.exe needs the npm shim. Every argument is fixed or generated here.
-		execSync('npm ' + args.join(' '), options);
+		// cmd.exe needs the pnpm shim. Every argument is fixed or generated here.
+		execSync('pnpm ' + args.join(' '), options);
 	} else {
-		execFileSync('npm', args, options);
+		execFileSync('pnpm', args, options);
 	}
 
 	const { changesets } = JSON.parse(readFileSync(output, 'utf8'));
