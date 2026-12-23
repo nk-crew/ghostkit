@@ -36,12 +36,12 @@ class GhostKitAccessibleNamesTest extends WP_UnitTestCase {
 	private function icon_box( $content, $label = '' ) {
 		$attributes = array( 'url' => 'https://example.com/' );
 
-		if ( $label ) {
+		if ( '' !== $label ) {
 			$attributes['ariaLabel'] = $label;
 		}
 
 		return '<!-- wp:ghostkit/icon-box ' . wp_json_encode( $attributes ) . ' -->'
-			. '<div class="ghostkit-icon-box ghostkit-icon-box-with-link"><a class="ghostkit-icon-box-link" href="https://example.com/"' . ( $label ? ' aria-label="' . esc_attr( $label ) . '"' : '' ) . '><span></span></a>'
+			. '<div class="ghostkit-icon-box ghostkit-icon-box-with-link"><a class="ghostkit-icon-box-link" href="https://example.com/"' . ( '' !== $label ? ' aria-label="' . esc_attr( $label ) . '"' : '' ) . '><span></span></a>'
 			. '<div class="ghostkit-icon-box-content">' . $content . '</div></div>'
 			. '<!-- /wp:ghostkit/icon-box -->';
 	}
@@ -61,12 +61,28 @@ class GhostKitAccessibleNamesTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * An empty heading, a tag written as text and a nested testimonial do not hide the name of a box.
+	 */
+	public function test_box_link_is_named_after_unusual_content() {
+		$empty       = '<!-- wp:heading --><h2 class="wp-block-heading">&nbsp;</h2><!-- /wp:heading -->';
+		$paragraph   = '<!-- wp:paragraph --><p>Installation guide</p><!-- /wp:paragraph -->';
+		$tag         = '<!-- wp:heading --><h2 class="wp-block-heading">&lt;dialog&gt;</h2><!-- /wp:heading -->';
+		$testimonial = '<!-- wp:ghostkit/testimonial --><div class="ghostkit-testimonial"><div class="ghostkit-testimonial-content"></div><div class="ghostkit-testimonial-meta"><div class="ghostkit-testimonial-name">Ann Lee</div></div></div><!-- /wp:ghostkit/testimonial -->';
+		$heading     = '<!-- wp:heading --><h2 class="wp-block-heading">Portfolio</h2><!-- /wp:heading -->';
+
+		$this->assertSame( 'Installation guide', $this->get_label( $this->icon_box( $empty . $paragraph ), 'ghostkit-icon-box-link' ) );
+		$this->assertSame( '<dialog>', $this->get_label( $this->icon_box( $tag ), 'ghostkit-icon-box-link' ) );
+		$this->assertSame( 'Portfolio', $this->get_label( $this->icon_box( $testimonial . $heading ), 'ghostkit-icon-box-link' ) );
+	}
+
+	/**
 	 * A label from the block settings wins over the text of the box.
 	 */
 	public function test_saved_label_is_kept() {
 		$heading = '<!-- wp:heading {"level":3} --><h3 class="wp-block-heading">Docs</h3><!-- /wp:heading -->';
 
 		$this->assertSame( 'Open "docs"', $this->get_label( $this->icon_box( $heading, 'Open "docs"' ), 'ghostkit-icon-box-link' ) );
+		$this->assertSame( '0', $this->get_label( $this->icon_box( $heading, '0' ), 'ghostkit-icon-box-link' ) );
 	}
 
 	/**
@@ -88,8 +104,10 @@ class GhostKitAccessibleNamesTest extends WP_UnitTestCase {
 		$bar  = '<div class="ghostkit-progress-wrap"><div class="ghostkit-progress-bar" role="progressbar" aria-valuenow="75" aria-valuemin="0" aria-valuemax="100"></div></div>';
 		$with = '<!-- wp:ghostkit/progress --><div class="ghostkit-progress"><div class="ghostkit-progress-caption">HTML &amp; <strong>CSS</strong></div>' . $bar . '</div><!-- /wp:ghostkit/progress -->';
 		$none = '<!-- wp:ghostkit/progress --><div class="ghostkit-progress">' . $bar . '</div><!-- /wp:ghostkit/progress -->';
+		$void = '<!-- wp:ghostkit/progress --><div class="ghostkit-progress"><div class="ghostkit-progress-caption">&nbsp;</div>' . $bar . '</div><!-- /wp:ghostkit/progress -->';
 
 		$this->assertSame( 'HTML & CSS', $this->get_label( $with, 'ghostkit-progress-bar' ) );
 		$this->assertSame( 'Progress', $this->get_label( $none, 'ghostkit-progress-bar' ) );
+		$this->assertSame( 'Progress', $this->get_label( $void, 'ghostkit-progress-bar' ) );
 	}
 }

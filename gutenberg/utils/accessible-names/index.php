@@ -12,36 +12,48 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
+ * Get the text of rendered HTML in one line.
+ *
+ * @param string $html Rendered HTML.
+ *
+ * @return string
+ */
+function ghostkit_get_accessible_text( $html ) {
+	// Words of neighboring blocks must not stick together.
+	$text = wp_strip_all_tags( preg_replace( '#<(?:br|/(?:p|div|li|h[1-6]))\b#i', ' $0', $html ) );
+	$text = html_entity_decode( $text, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+
+	return trim( preg_replace( '/\s+/u', ' ', $text ) );
+}
+
+/**
  * Set `aria-label` on the first tag with a class, unless it has one.
  *
  * @param string $block_content Rendered block.
  * @param string $class_name    Class of the tag.
- * @param string $html          HTML that holds the name.
+ * @param string $name          Name of the tag.
  *
  * @return string
  */
-function ghostkit_add_accessible_name( $block_content, $class_name, $html ) {
+function ghostkit_add_accessible_name( $block_content, $class_name, $name ) {
 	$processor = new WP_HTML_Tag_Processor( $block_content );
 
-	if ( ! $processor->next_tag( array( 'class_name' => $class_name ) ) || $processor->get_attribute( 'aria-label' ) ) {
+	if (
+		'' === $name ||
+		! $processor->next_tag( array( 'class_name' => $class_name ) ) ||
+		'' !== trim( (string) $processor->get_attribute( 'aria-label' ) )
+	) {
 		return $block_content;
 	}
 
-	// Words of neighboring blocks must not stick together.
-	$text = wp_strip_all_tags( preg_replace( '#<(?:br|/(?:p|div|li|h[1-6]))\b#i', ' $0', $html ) );
-	$text = trim( preg_replace( '/\s+/u', ' ', html_entity_decode( $text, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ) );
-
-	if ( '' === $text ) {
-		return $block_content;
-	}
-
-	$processor->set_attribute( 'aria-label', wp_trim_words( $text, 15, '…' ) );
+	$processor->set_attribute( 'aria-label', $name );
 
 	return $processor->get_updated_html();
 }
 
 /**
  * Name the empty link that covers a box after the first heading in the box, or after its text.
+ * A testimonial is named after its author.
  *
  * @param string $block_content Rendered block.
  * @param array  $block         Parsed block.
@@ -53,18 +65,25 @@ function ghostkit_name_box_link( $block_content, $block ) {
 		return $block_content;
 	}
 
-	$html = $block_content;
+	$pattern = 'ghostkit/testimonial' === $block['blockName']
+		? '#<div class="ghostkit-testimonial-name">(.*?)</div>#s'
+		: '#<h[1-6]\b[^>]*>(.*?)</h[1-6]>#is';
 
-	if (
-		preg_match( '#<div class="ghostkit-testimonial-name">(.*?)</div>#s', $block_content, $name )
-		|| preg_match( '#<h[1-6]\b[^>]*>(.*?)</h[1-6]>#is', $block_content, $name )
-	) {
-		$html = $name[1];
+	preg_match_all( $pattern, $block_content, $matches );
+
+	$names = array_filter( array_map( 'ghostkit_get_accessible_text', $matches[1] ), 'strlen' );
+	$name  = reset( $names );
+
+	if ( false === $name ) {
+		$words = explode( ' ', ghostkit_get_accessible_text( $block_content ) );
+		$name  = implode( ' ', array_slice( $words, 0, 15 ) ) . ( count( $words ) > 15 ? '…' : '' );
 	}
 
-	$class_name = str_replace( '/', '-', $block['blockName'] ) . '-link';
-
-	return ghostkit_add_accessible_name( $block_content, $class_name, $html );
+	return ghostkit_add_accessible_name(
+		$block_content,
+		str_replace( '/', '-', $block['blockName'] ) . '-link',
+		$name
+	);
 }
 add_filter( 'render_block_ghostkit/icon-box', 'ghostkit_name_box_link', 10, 2 );
 add_filter( 'render_block_ghostkit/counter-box', 'ghostkit_name_box_link', 10, 2 );
@@ -78,12 +97,14 @@ add_filter( 'render_block_ghostkit/testimonial', 'ghostkit_name_box_link', 10, 2
  * @return string
  */
 function ghostkit_name_progress_bar( $block_content ) {
-	$has_caption = preg_match( '#<div class="ghostkit-progress-caption">(.*?)</div>#s', $block_content, $caption );
+	preg_match( '#<div class="ghostkit-progress-caption">(.*?)</div>#s', $block_content, $caption );
+
+	$name = ghostkit_get_accessible_text( $caption[1] ?? '' );
 
 	return ghostkit_add_accessible_name(
 		$block_content,
 		'ghostkit-progress-bar',
-		$has_caption ? $caption[1] : esc_html__( 'Progress', 'ghostkit' )
+		'' === $name ? __( 'Progress', 'ghostkit' ) : $name
 	);
 }
 add_filter( 'render_block_ghostkit/progress', 'ghostkit_name_progress_bar' );
