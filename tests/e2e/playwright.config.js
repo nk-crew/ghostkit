@@ -30,9 +30,9 @@ const config = defineConfig(
 		overrides: {
 			workers: sites || 1,
 			// Shards get whole spec files otherwise, and one long file unbalances them.
-			fullyParallel: process.argv.some((arg) =>
-				arg.startsWith('--shard')
-			),
+			fullyParallel:
+				sites > 0 ||
+				process.argv.some((arg) => arg.startsWith('--shard')),
 		},
 	})
 );
