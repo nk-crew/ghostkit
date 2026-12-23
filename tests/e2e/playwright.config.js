@@ -27,7 +27,13 @@ const config = defineConfig(
 			'./config/flaky-tests-reporter.js',
 			...(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE ? ['json'] : []),
 		],
-		...(sites && { overrides: { workers: sites, fullyParallel: true } }),
+		overrides: {
+			workers: sites || 1,
+			// Shards get whole spec files otherwise, and one long file unbalances them.
+			fullyParallel:
+				sites > 0 ||
+				process.argv.some((arg) => arg.startsWith('--shard')),
+		},
 	})
 );
 

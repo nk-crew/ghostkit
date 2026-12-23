@@ -24,7 +24,7 @@
 		"preplay": "pnpm run build:if-needed",
 		"play": "nk-check play",
 		"test": "nk-check run -- pnpm run --sequential \"/^(lint|build:if-needed)$/\" && pnpm run check:phpunit",
-		"ci:local": "nk-check run -- pnpm run --sequential \"/^(build:prod|lint)$/\" && nk-check test -- pnpm run --sequential \"/^check:(phpcs|phpunit|playwright)$/\"",
+		"ci:local": "nk-check run -- pnpm run --sequential \"/^(build:prod|lint)$/\" && nk-check playwright --shards=2 --php --",
 		"check:phpcs": "nk-check phpcs --host --",
 		"check:phpunit": "nk-check phpunit --",
 		"check:playwright": "nk-check playwright --",
