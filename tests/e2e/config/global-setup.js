@@ -32,9 +32,12 @@ async function setUpSite(baseURL, storageStatePath) {
 	// Authenticate and save the storageState to disk.
 	await requestUtils.setupRest();
 
+	// WordPress saves a new theme in two steps, and a request between them loads the
+	// default theme as a child of this one, which is a fatal error.
+	await requestUtils.activateTheme('empty-theme');
+
 	// Reset the test environment before running the tests.
 	await Promise.all([
-		requestUtils.activateTheme('empty-theme'),
 		// Disable this test plugin as it's conflicting with some of the tests.
 		// We already have reduced motion enabled and Playwright will wait for most of the animations anyway.
 		requestUtils.deactivatePlugin(
