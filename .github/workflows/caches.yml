@@ -15,6 +15,7 @@ on:
       - .nvmrc
       - assets/**
       - build-tools/**
+      - composer.json
       - composer.lock
       - gutenberg/**
       - patches/**

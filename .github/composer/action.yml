@@ -9,7 +9,7 @@ runs:
       uses: actions/cache@v4
       with:
         path: vendor
-        key: vendor-${{ hashFiles('composer.lock') }}
+        key: vendor-${{ hashFiles('composer.json', 'composer.lock') }}
 
     - name: Install Composer dependencies
       if: steps.vendor.outputs.cache-hit != 'true'

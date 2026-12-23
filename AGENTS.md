@@ -65,9 +65,9 @@ real fix as a new version.
 GitHub jobs do not use wp-env. `.github/wordpress/start.sh` serves WordPress from the
 runner in seconds: three sites per Playwright job, one for each worker (`E2E_SITES`).
 A spec file can run in several workers at once, so a test that needs what an earlier one
-saved belongs in a `describe` with `mode: 'default'`. The Caches workflow saves
-dependencies and built assets on `master`, where a tag can read them; the release archive
-is built from scratch.
+saved belongs in a `describe` with `mode: 'serial'`, which also retries them together. The
+Caches workflow saves dependencies and built assets on `master`, where a tag can read them;
+the release archive is built from scratch.
 
 ## WordPress.org changelog
 

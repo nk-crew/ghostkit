@@ -68,4 +68,5 @@ jobs:
         with:
           name: release
           path: release.tar
-          retention-days: 7
+          # GitHub reruns failed jobs for 30 days, and the release job needs this file.
+          retention-days: ${{ github.ref_type == 'tag' && 30 || 7 }}

@@ -26,7 +26,6 @@ runs:
     # Restoring the installed packages takes half the time of installing them, with
     # or without a cached pnpm store.
     - name: Restore Node dependencies
-      id: dependencies
       if: inputs.cache == 'true'
       uses: actions/cache@v4
       with:
@@ -36,8 +35,8 @@ runs:
           !node_modules/.cache
         key: packages-${{ runner.os }}-${{ hashFiles('.nvmrc', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'patches/**') }}
 
-    # Also applies the patches and runs the postinstall (composer install).
+    # Also applies the patches and runs the postinstall (composer install). With restored
+    # packages it only checks that package.json still matches the lockfile.
     - name: Install Node dependencies
-      if: steps.dependencies.outputs.cache-hit != 'true'
       run: pnpm install --frozen-lockfile
       shell: bash
