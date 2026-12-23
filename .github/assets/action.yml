@@ -1,0 +1,33 @@
+name: "Build assets"
+description: "Restore the assets built from the same sources, or build them. For tests only: a release builds from scratch."
+
+runs:
+  using: "composite"
+  steps:
+    - name: Restore assets
+      id: assets
+      uses: actions/cache@v4
+      with:
+        path: |
+          build
+          assets/vendor
+        key: assets-${{ hashFiles('.nvmrc', 'pnpm-lock.yaml', 'patches/**', 'webpack.config.js', 'build-tools/**', 'scripts/**', 'assets/**', 'gutenberg/**', 'settings/**') }}
+
+    - name: Install dependencies
+      if: steps.assets.outputs.cache-hit != 'true' && hashFiles('node_modules/.modules.yaml') == ''
+      uses: ./.github/setup-node
+
+    - name: Restore the webpack cache
+      if: steps.assets.outputs.cache-hit != 'true'
+      uses: actions/cache/restore@v4
+      with:
+        path: node_modules/.cache/webpack
+        key: webpack-${{ hashFiles('pnpm-lock.yaml', 'webpack.config.js') }}-${{ github.sha }}
+        restore-keys: webpack-${{ hashFiles('pnpm-lock.yaml', 'webpack.config.js') }}-
+
+    - name: Build assets
+      if: steps.assets.outputs.cache-hit != 'true'
+      run: pnpm run build
+      shell: bash
+      env:
+        WEBPACK_CACHE: 1

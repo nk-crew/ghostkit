@@ -319,6 +319,8 @@ test.describe('icon picker', () => {
 
 		const popover = page.locator('.ghostkit-component-icon-picker-content');
 
+		// Icons that arrive after the click leave the selected row half hidden.
+		await expect(popover.getByRole('listbox')).toBeVisible();
 		await popover.getByRole('button', { name: 'Custom SVG' }).click();
 
 		const textarea = popover.getByRole('textbox', { name: 'Icon Output' });

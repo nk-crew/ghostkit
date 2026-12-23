@@ -36,6 +36,9 @@ test.beforeAll(async ({ requestUtils }) => {
 });
 
 test.describe('typography', () => {
+	// The last test reads the fonts the ones before it save.
+	test.describe.configure({ mode: 'default' });
+
 	test.afterAll(async ({ requestUtils }) => {
 		await Promise.all([
 			requestUtils.deleteAllPosts(),
