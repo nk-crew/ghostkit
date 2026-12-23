@@ -16,7 +16,7 @@ jobs:
   trunk:
     needs: changelog
     name: Push to trunk
-    runs-on: blacksmith-2vcpu-ubuntu-2604
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
