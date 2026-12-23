@@ -372,8 +372,8 @@ const lottieConfig = {
 	],
 };
 
-// CI restores node_modules across jobs, but each runner only builds once.
-if (isProduction && !process.env.CI) {
+// In CI only the jobs that restore this cache keep it. A release builds without it.
+if (isProduction && (!process.env.CI || process.env.WEBPACK_CACHE)) {
 	for (const config of [newConfig, lottieConfig]) {
 		config.cache = {
 			type: 'filesystem',

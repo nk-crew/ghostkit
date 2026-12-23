@@ -1,8 +1,10 @@
 name: Dependency checks
 
 on:
+  workflow_call:
   pull_request:
     paths:
+      - .github/composer/**
       - .github/setup-node/**
       - .github/workflows/dependency-checks.yml
       - .github/workflows/push-deploy.yml
@@ -38,7 +40,10 @@ jobs:
         with:
           php-version: "8.3"
           coverage: none
+      # A release installs its packages and builds from scratch.
       - uses: ./.github/setup-node
+        with:
+          cache: ${{ github.ref_type != 'tag' }}
       - run: pnpm run lint
       - name: Check that generated files are untracked
         run: |
@@ -47,4 +52,21 @@ jobs:
             printf 'Generated files in Git:\n%s\n' "$tracked"
             exit 1
           fi
+      - name: Restore the webpack cache
+        if: github.ref_type != 'tag'
+        uses: actions/cache/restore@v4
+        with:
+          path: node_modules/.cache/webpack
+          key: webpack-${{ hashFiles('pnpm-lock.yaml', 'webpack.config.js') }}-${{ github.sha }}
+          restore-keys: webpack-${{ hashFiles('pnpm-lock.yaml', 'webpack.config.js') }}-
       - run: pnpm run build:prod
+        env:
+          WEBPACK_CACHE: ${{ github.ref_type != 'tag' && '1' || '' }}
+      # The release job publishes these exact files. A tar keeps their modes.
+      - run: tar -cf release.tar -C dist-zip ghostkit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: release.tar
+          # GitHub reruns failed jobs for 30 days, and the release job needs this file.
+          retention-days: ${{ github.ref_type == 'tag' && 30 || 7 }}

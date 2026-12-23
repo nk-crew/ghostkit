@@ -11,39 +11,39 @@ jobs:
     uses: ./.github/workflows/changelog.yml
 
   unit:
-    needs: changelog
     name: Unit Tests
     uses: ./.github/workflows/tests.yml
 
   e2e:
-    needs: changelog
     name: End-to-End Tests
     uses: ./.github/workflows/tests-e2e.yml
 
   tag:
     name: New release
-    needs: [unit, e2e]
+    needs: [changelog, unit, e2e]
     if: ${{ startsWith(github.ref, 'refs/tags/') }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Set up PHP
-        uses: shivammathur/setup-php@v2
+      # Built from this tag and verified by the build job in the unit tests.
+      - name: Download the release archive
+        uses: actions/download-artifact@v4
         with:
-          php-version: "8.3"
-          coverage: none
+          name: release
 
-      - uses: ./.github/setup-node
-
-      - name: Build and verify the release archive
-        run: pnpm run build:prod
+      - name: Unpack the release archive
+        run: |
+          mkdir dist-zip
+          tar -xf release.tar -C dist-zip
 
       - name: Install SVN
         run: |
+          # Rebuilding the manual page index takes longer than the install.
+          sudo rm -f /var/lib/man-db/auto-update
           sudo apt-get update
-          sudo apt-get install subversion
+          sudo apt-get install -y --no-install-recommends subversion
 
       - name: WordPress Plugin Deploy
         uses: 10up/action-wordpress-plugin-deploy@stable

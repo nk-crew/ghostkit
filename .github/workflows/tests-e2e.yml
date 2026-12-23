@@ -10,46 +10,42 @@ permissions:
 
 jobs:
   playwright:
-    name: Playwright (WP ${{ matrix.wp.name }})
+    name: Playwright (WP ${{ matrix.wp }}, ${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     if: ${{ github.repository == 'nk-crew/ghostkit' }}
     # A WordPress trunk breakage is reported but does not block a release.
-    continue-on-error: ${{ matrix.wp.name == 'trunk' }}
+    continue-on-error: ${{ matrix.wp == 'trunk' }}
 
     strategy:
       fail-fast: false
       matrix:
-        wp:
-          # The version .wp-env.json resolves to (latest release).
-          - name: latest
-            core: ""
-          # WordPress trunk, to catch breakage from the next release (7.2) early.
-          - name: trunk
-            core: WordPress/WordPress#master
+        # Trunk catches breakage from the next WordPress release early.
+        wp: [latest, trunk]
+        shard: [1, 2, 3]
+
+    env:
+      # One worker per site.
+      E2E_SITES: 3
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up PHP for Composer
+      - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
           php-version: "8.3"
           coverage: none
+          tools: wp-cli
+        env:
+          fpm: true
 
-      - name: Setup Node.js and install dependencies
-        uses: ./.github/setup-node
+      - name: Download WordPress in the background
+        run: .github/wordpress/start.sh download ${{ matrix.wp }}
 
-      - name: Cache Playwright browsers
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-          restore-keys: |
-            playwright-${{ runner.os }}-
+      - uses: ./.github/setup-node
 
-      - name: Build editor and front-end assets
-        run: pnpm run build
+      - uses: ./.github/assets
 
       # Chromium only. The shared preset gates its webkit and firefox projects
       # behind `@webkit` and `@firefox` tags and no spec carries either, so the
@@ -58,27 +54,22 @@ jobs:
       #
       # No --with-deps: the runner image has Chrome, so the libraries Chromium needs
       # are there, and Ubuntu's mirrors have stalled that step for 12 minutes.
-      - name: Install Playwright dependencies
+      - name: Start WordPress and install Chromium
         run: |
-          pnpm exec playwright install --only-shell chromium
-
-      - name: Install WordPress and start the server
-        env:
-          WP_ENV_CORE: ${{ matrix.wp.core }}
-        run: |
-          pnpm run wp-env start
+          pnpm exec playwright install --only-shell chromium &
+          .github/wordpress/start.sh sites "$E2E_SITES"
+          wait $!
 
       - name: Run the tests
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: artifacts/playwright.json
-        run: |
-          xvfb-run --auto-servernum --server-args="-screen 0 1280x960x24" -- pnpm run test:e2e
+        run: pnpm run test:e2e --shard=${{ matrix.shard }}/3
 
       - name: Archive debug artifacts (screenshots, traces)
         uses: actions/upload-artifact@v4
         if: ${{ always() && !cancelled() }}
         with:
-          name: failures-artifacts-wp-${{ matrix.wp.name }}
+          name: failures-artifacts-wp-${{ matrix.wp }}-${{ matrix.shard }}
           path: |
             artifacts/test-results
             artifacts/playwright.json

@@ -1,0 +1,17 @@
+name: "Install Composer dependencies"
+description: "Restore vendor for this composer.lock, or install it."
+
+runs:
+  using: "composite"
+  steps:
+    - name: Restore vendor
+      id: vendor
+      uses: actions/cache@v4
+      with:
+        path: vendor
+        key: vendor-${{ hashFiles('composer.json', 'composer.lock') }}
+
+    - name: Install Composer dependencies
+      if: steps.vendor.outputs.cache-hit != 'true'
+      run: composer install --no-interaction --no-progress
+      shell: bash

@@ -36,6 +36,10 @@ test.beforeAll(async ({ requestUtils }) => {
 });
 
 test.describe('typography', () => {
+	// The last test reads the fonts the ones before it save. A retry can get another
+	// site, so it has to repeat them all.
+	test.describe.configure({ mode: 'serial' });
+
 	test.afterAll(async ({ requestUtils }) => {
 		await Promise.all([
 			requestUtils.deleteAllPosts(),

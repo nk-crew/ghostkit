@@ -9,10 +9,14 @@ permissions:
   contents: read
 
 jobs:
+  build:
+    name: Lint and build
+    uses: ./.github/workflows/dependency-checks.yml
+
   test-php:
-    name: PHP ${{ matrix.php }}${{ matrix.wordpress == 'previous' && ' (previous WP)' || '' }}
+    name: PHP ${{ matrix.php }} (WP ${{ matrix.wordpress }})
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     if: ${{ github.repository == 'nk-crew/ghostkit' }}
     strategy:
       fail-fast: true
@@ -23,78 +27,38 @@ jobs:
         # PHPCompatibility sniffs in the phpcs job, not from here.
         include:
           - php: "8.3"
-            wordpress: "latest"
+            wordpress: "trunk"
           - php: "8.3"
             wordpress: "previous"
-
-    env:
-      WP_ENV_PHP_VERSION: ${{ matrix.php }}
 
     steps:
       - uses: actions/checkout@v4
 
-      ##
-      # Before the Node setup, because `pnpm install` runs the `postinstall` script
-      # and that runs `composer install`. With this step after it, the PHP
-      # dependencies were resolved against whatever PHP the runner image ships
-      # rather than against matrix.php, so the matrix quietly tested one
-      # dependency set on every leg.
-      ##
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
           php-version: "${{ matrix.php }}"
           ini-file: development
           coverage: none
+          tools: wp-cli
 
-      # Ensure that Composer installs the correct versions of packages.
-      - name: Override PHP version in composer.json
-        run: composer config platform.php ${{ matrix.php }}
+      - name: Download WordPress in the background
+        run: .github/wordpress/start.sh download ${{ matrix.wordpress }}
 
-      - name: Setup Node.js and install dependencies
-        uses: ./.github/setup-node
+      # Some tests read the compiled stylesheets.
+      - uses: ./.github/assets
 
-      # The install in setup-node runs postinstall, which installs the Composer packages.
-      - name: Lint JS + CSS
-        if: matrix.wordpress == 'latest'
-        run: pnpm run lint
+      - uses: ./.github/composer
 
-      # Only the `previous` legs need to resolve a version; the others let
-      # wp-env track WordPress trunk. Replaces a dedicated job that spent a whole
-      # runner on one curl and made the entire matrix wait on it.
-      - name: Resolve WordPress version
-        shell: bash
-        run: |
-          if [ "${{ matrix.wordpress }}" != 'previous' ]; then
-            echo "WP_ENV_CORE=WordPress/WordPress" >> "$GITHUB_ENV"
-            exit 0
-          fi
-
-          curl --fail --silent --show-error --location \
-            -H "Accept: application/json" \
-            -o versions.json \
-            "https://api.wordpress.org/core/stable-check/1.0/"
-          LATEST_WP_VERSION=$(jq --raw-output 'with_entries(select(.value=="latest"))|keys[]' versions.json)
-          IFS='.' read LATEST_WP_MAJOR LATEST_WP_MINOR LATEST_WP_PATCH <<< "${LATEST_WP_VERSION}"
-          if [[ ${LATEST_WP_MINOR} == "0" ]]; then
-            PREVIOUS_WP_SERIES="$((LATEST_WP_MAJOR - 1)).9"
-          else
-            PREVIOUS_WP_SERIES="${LATEST_WP_MAJOR}.$((LATEST_WP_MINOR - 1))"
-          fi
-          PREVIOUS_WP_VERSION=$(jq --raw-output --arg series "${PREVIOUS_WP_SERIES}" 'with_entries(select(.key|startswith($series)))|keys[-1]' versions.json)
-          rm versions.json
-
-          echo "Testing against WordPress ${PREVIOUS_WP_VERSION}."
-          echo "WP_ENV_CORE=https://wordpress.org/wordpress-${PREVIOUS_WP_VERSION}.zip" >> "$GITHUB_ENV"
-
-      - name: Build and verify the release archive
-        run: pnpm run build:prod
+      - name: Prepare the WordPress test library
+        run: .github/wordpress/start.sh phpunit
 
       - name: Running unit tests
         run: |
           set -o pipefail
           mkdir -p artifacts
-          pnpm run test:unit:php --log-junit=/var/www/html/wp-content/plugins/ghostkit/artifacts/phpunit.xml | tee phpunit.log
+          cd "$WP_PLUGIN"
+          php -d memory_limit=128M vendor/bin/phpunit -c phpunit.xml.dist --log-junit=artifacts/phpunit.xml | tee phpunit.log
 
       - name: Archive PHPUnit timing report
         if: ${{ always() && !cancelled() }}
@@ -124,23 +88,6 @@ jobs:
           fi
           echo "$num_tests tests passed."
 
-      # Was three unconditional steps printing docker, php and locale dumps on
-      # every green run. Nobody reads those; on a red run they are worth having.
-      - name: Debug environment on failure
-        if: ${{ failure() }}
-        run: |
-          docker -v || true
-          docker compose version || true
-          pnpm --version || true
-          node --version || true
-          docker ps -a || true
-          pnpm run wp-env run tests-mysql mysql -- --version || true
-          pnpm run wp-env run tests-wordpress php -- --version || true
-          pnpm run wp-env run tests-wordpress php -m || true
-          pnpm run wp-env run tests-wordpress php -i || true
-          pnpm run wp-env run tests-wordpress /var/www/html/wp-content/plugins/ghostkit/vendor/bin/phpunit -- --version || true
-          pnpm run wp-env run tests-wordpress locale -a || true
-
   phpcs:
     name: PHP coding standards
     runs-on: ubuntu-latest
@@ -169,12 +116,7 @@ jobs:
           path: .cache/phpcs.json
           key: ${{ runner.os }}-date-${{ steps.get-date.outputs.date }}-phpcs-cache-${{ hashFiles('**/composer.json', 'phpcs.xml.dist') }}
 
-      # Since Composer dependencies are installed using `composer update` and no lock file is in version control,
-      # passing a custom cache suffix ensures that the cache is flushed at least once per week.
-      - name: Install Composer dependencies
-        uses: ramsey/composer-install@v2
-        with:
-          custom-cache-suffix: ${{ steps.get-date.outputs.date }}
+      - uses: ./.github/composer
 
       - name: Make Composer packages available globally
         run: echo "${PWD}/vendor/bin" >> $GITHUB_PATH

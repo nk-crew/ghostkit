@@ -1,25 +1,42 @@
 name: "Setup Node.js and install dependencies"
-description: "Configure Node.js and pnpm, then install the dependencies from the lockfile."
+description: "Configure Node.js and pnpm, then install the Node and Composer dependencies from the lockfiles."
+
 inputs:
-  node-version:
-    description: "Optional. The Node.js version to use. When not specified, the version specified in .nvmrc will be used."
-    required: false
-    type: string
+  cache:
+    description: "Restore the installed packages. false installs and verifies every package from the lockfiles."
+    default: "true"
 
 runs:
   using: "composite"
   steps:
-    # Installs the pnpm version from `packageManager` in package.json.
-    - uses: pnpm/action-setup@v6
-
     - name: Use desired version of Node.js
       uses: actions/setup-node@v7
       with:
         node-version-file: ".nvmrc"
-        node-version: ${{ inputs.node-version }}
-        cache: pnpm
+        package-manager-cache: false
 
-    # Also runs the project's postinstall (composer install) and applies the patches.
-    - name: Install dependencies
+    # pnpm/action-setup takes 5 to 10 s to install the same version.
+    - name: Install pnpm
+      run: npm install --global --no-audit --no-fund "$(jq -r .packageManager package.json)"
+      shell: bash
+
+    - uses: ./.github/composer
+      if: inputs.cache == 'true'
+
+    # Restoring the installed packages takes half the time of installing them, with
+    # or without a cached pnpm store.
+    - name: Restore Node dependencies
+      if: inputs.cache == 'true'
+      uses: actions/cache@v4
+      with:
+        # An exclusion works only against listed entries, not inside a listed directory.
+        path: |
+          node_modules/*
+          !node_modules/.cache
+        key: packages-${{ runner.os }}-${{ hashFiles('.nvmrc', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'patches/**') }}
+
+    # Also applies the patches and runs the postinstall (composer install). With restored
+    # packages it only checks that package.json still matches the lockfile.
+    - name: Install Node dependencies
       run: pnpm install --frozen-lockfile
       shell: bash
