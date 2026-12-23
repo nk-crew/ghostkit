@@ -1,0 +1,95 @@
+<?php
+/**
+ * Tests for the names screen readers announce for linked boxes and progress bars.
+ *
+ * @package ghostkit
+ */
+
+/**
+ * Accessible names test case.
+ */
+class GhostKitAccessibleNamesTest extends WP_UnitTestCase {
+	/**
+	 * Get the attributes of the first tag with a class in rendered blocks.
+	 *
+	 * @param string $content    Saved block markup.
+	 * @param string $class_name Class of the tag.
+	 *
+	 * @return string|null Value of `aria-label`.
+	 */
+	private function get_label( $content, $class_name ) {
+		$processor = new WP_HTML_Tag_Processor( do_blocks( $content ) );
+
+		$this->assertTrue( $processor->next_tag( array( 'class_name' => $class_name ) ) );
+
+		return $processor->get_attribute( 'aria-label' );
+	}
+
+	/**
+	 * Saved Icon Box with a link.
+	 *
+	 * @param string $content Inner blocks.
+	 * @param string $label   Saved label.
+	 *
+	 * @return string
+	 */
+	private function icon_box( $content, $label = '' ) {
+		$attributes = array( 'url' => 'https://example.com/' );
+
+		if ( $label ) {
+			$attributes['ariaLabel'] = $label;
+		}
+
+		return '<!-- wp:ghostkit/icon-box ' . wp_json_encode( $attributes ) . ' -->'
+			. '<div class="ghostkit-icon-box ghostkit-icon-box-with-link"><a class="ghostkit-icon-box-link" href="https://example.com/"' . ( $label ? ' aria-label="' . esc_attr( $label ) . '"' : '' ) . '><span></span></a>'
+			. '<div class="ghostkit-icon-box-content">' . $content . '</div></div>'
+			. '<!-- /wp:ghostkit/icon-box -->';
+	}
+
+	/**
+	 * The link that covers a box takes its name from the text of the box.
+	 */
+	public function test_box_link_is_named_after_its_content() {
+		$heading   = '<!-- wp:heading {"level":3} --><h3 class="wp-block-heading">Tips &amp; <em>Tricks</em></h3><!-- /wp:heading -->';
+		$paragraph = '<!-- wp:paragraph --><p>Read more</p><!-- /wp:paragraph -->';
+		$long      = '<!-- wp:paragraph --><p>' . implode( ' ', range( 1, 40 ) ) . '</p><!-- /wp:paragraph -->';
+
+		$this->assertSame( 'Tips & Tricks', $this->get_label( $this->icon_box( $paragraph . $heading ), 'ghostkit-icon-box-link' ) );
+		$this->assertSame( 'Read more Read more', $this->get_label( $this->icon_box( $paragraph . $paragraph ), 'ghostkit-icon-box-link' ) );
+		$this->assertSame( implode( ' ', range( 1, 15 ) ) . '…', $this->get_label( $this->icon_box( $long ), 'ghostkit-icon-box-link' ) );
+		$this->assertNull( $this->get_label( $this->icon_box( '' ), 'ghostkit-icon-box-link' ) );
+	}
+
+	/**
+	 * A label from the block settings wins over the text of the box.
+	 */
+	public function test_saved_label_is_kept() {
+		$heading = '<!-- wp:heading {"level":3} --><h3 class="wp-block-heading">Docs</h3><!-- /wp:heading -->';
+
+		$this->assertSame( 'Open "docs"', $this->get_label( $this->icon_box( $heading, 'Open "docs"' ), 'ghostkit-icon-box-link' ) );
+	}
+
+	/**
+	 * A linked counter is named after its number and text, a linked testimonial after its author.
+	 */
+	public function test_counter_and_testimonial_links_are_named() {
+		$counter = '<!-- wp:ghostkit/counter-box {"url":"https://example.com/"} --><div class="ghostkit-counter-box ghostkit-counter-box-with-link"><a class="ghostkit-counter-box-link" href="https://example.com/"><span></span></a><div class="ghostkit-counter-box-number ghostkit-counter-box-number-align-left"><div class="ghostkit-counter-box-number-wrap">250</div></div><div class="ghostkit-counter-box-content"><!-- wp:paragraph --><p>happy clients</p><!-- /wp:paragraph --></div></div><!-- /wp:ghostkit/counter-box -->';
+
+		$testimonial = '<!-- wp:ghostkit/testimonial {"url":"https://example.com/"} --><div class="ghostkit-testimonial ghostkit-testimonial-with-link"><a class="ghostkit-testimonial-link" href="https://example.com/"><span></span></a><div class="ghostkit-testimonial-content"><!-- wp:paragraph --><p>Great plugin.</p><!-- /wp:paragraph --></div><div class="ghostkit-testimonial-meta"><div class="ghostkit-testimonial-name"><strong>Ann</strong> Lee</div><div class="ghostkit-testimonial-source">Acme</div></div></div><!-- /wp:ghostkit/testimonial -->';
+
+		$this->assertSame( '250 happy clients', $this->get_label( $counter, 'ghostkit-counter-box-link' ) );
+		$this->assertSame( 'Ann Lee', $this->get_label( $testimonial, 'ghostkit-testimonial-link' ) );
+	}
+
+	/**
+	 * A progress bar is named after its caption, or gets a general name without one.
+	 */
+	public function test_progress_bar_is_named() {
+		$bar  = '<div class="ghostkit-progress-wrap"><div class="ghostkit-progress-bar" role="progressbar" aria-valuenow="75" aria-valuemin="0" aria-valuemax="100"></div></div>';
+		$with = '<!-- wp:ghostkit/progress --><div class="ghostkit-progress"><div class="ghostkit-progress-caption">HTML &amp; <strong>CSS</strong></div>' . $bar . '</div><!-- /wp:ghostkit/progress -->';
+		$none = '<!-- wp:ghostkit/progress --><div class="ghostkit-progress">' . $bar . '</div><!-- /wp:ghostkit/progress -->';
+
+		$this->assertSame( 'HTML & CSS', $this->get_label( $with, 'ghostkit-progress-bar' ) );
+		$this->assertSame( 'Progress', $this->get_label( $none, 'ghostkit-progress-bar' ) );
+	}
+}
