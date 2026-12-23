@@ -30,10 +30,11 @@ runs:
       if: inputs.cache == 'true'
       uses: actions/cache@v4
       with:
+        # An exclusion works only against listed entries, not inside a listed directory.
         path: |
-          node_modules
+          node_modules/*
           !node_modules/.cache
-        key: node_modules-${{ runner.os }}-${{ hashFiles('.nvmrc', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'patches/**') }}
+        key: packages-${{ runner.os }}-${{ hashFiles('.nvmrc', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'patches/**') }}
 
     # Also applies the patches and runs the postinstall (composer install).
     - name: Install Node dependencies
