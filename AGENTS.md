@@ -35,7 +35,8 @@ then reads `--filter` as a file name. Times are from an Amp orb with warm caches
   It returns at once when the build is current; a full build takes 25 to 40 s.
 - Run `pnpm run check:phpunit --filter BreakpointsCssTest` (about 10 s) or
   `pnpm run check:playwright --project=chromium breakpoints.spec.js` (about 12 s) while
-  iterating. The whole PHPUnit suite also takes about 10 s; all Playwright specs take 3 to 4.5 min.
+  iterating. The whole PHPUnit suite also takes about 10 s; all Playwright specs take 3 to 4.5 min,
+  or 2 to 3 min with `pnpm exec nk-check playwright --shards=2`.
 - Keep PHPUnit on 9.6 while tests use WordPress's `test-*.php` filenames. PHPUnit 12 expects filenames to match the test classes and discovers no tests here.
 - Run `pnpm run check:phpcs` (about 2 s) for PHP coding standards. It uses compatible host PHP
   and Composer dependencies when available, with Docker as a fallback.
@@ -52,8 +53,9 @@ then reads `--filter` as a file name. Times are from an Amp orb with warm caches
 ## CI
 
 `pnpm run ci:local` is the gate before a pull request. It runs the build, the
-linters, PHP coding standards, PHPUnit, and all Playwright tests, in 3 to 10 min. PHPUnit and
-Playwright take turns on one disposable MariaDB site. GitHub runs the focused
+linters, PHP coding standards, PHPUnit, and all Playwright tests, in 2.5 to 3.5 min on an
+otherwise idle 4-core machine. Playwright runs in two shards, each on its own disposable
+MariaDB site. GitHub runs the focused
 Changelog check on pull requests that change the readme or its check.
 
 A `v*` tag runs the same checks on GitHub, with the previous WordPress version and
