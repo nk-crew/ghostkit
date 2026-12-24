@@ -32,7 +32,7 @@ then reads `--filter` as a file name. Times are from an Amp orb with warm caches
 - `pnpm install` takes under a second when nothing changed and about 10 s into an
   empty `node_modules`.
 - Use `pnpm run build:if-needed` before focused checks after changing asset sources.
-  It returns at once when the build is current; a full build takes 25 to 40 s.
+  It returns at once when the build is current; a full build takes 5 to 10 s.
 - Run `pnpm run check:phpunit --filter BreakpointsCssTest` (about 10 s) or
   `pnpm run check:playwright --project=chromium breakpoints.spec.js` (about 12 s) while
   iterating. The whole PHPUnit suite also takes about 10 s; all Playwright specs take 3 to 4.5 min,
@@ -40,7 +40,7 @@ then reads `--filter` as a file name. Times are from an Amp orb with warm caches
 - Keep PHPUnit on 9.6 while tests use WordPress's `test-*.php` filenames. PHPUnit 12 expects filenames to match the test classes and discovers no tests here.
 - Run `pnpm run check:phpcs` (about 2 s) for PHP coding standards. It uses compatible host PHP
   and Composer dependencies when available, with Docker as a fallback.
-- `pnpm run lint` takes 1 to 3 s and `pnpm run build:prod` about 30 s.
+- `pnpm run lint` takes 1 to 3 s and `pnpm run build:prod` about 10 s.
 - A check starts a new WordPress site when there is none, such as after a failed check
   or with `NK_CHECK_FRESH=1`: add 30 to 60 s. The first check in a new orb also builds the
   wp-env images and can take up to 25 min on a slow network. Both print
