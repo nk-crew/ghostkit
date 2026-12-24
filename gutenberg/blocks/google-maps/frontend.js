@@ -1,11 +1,27 @@
 /**
  * Block Google Maps
  */
-import { InitGoogleMaps } from './gmaps-api';
+import { escapeText, InitGoogleMaps } from './gmaps-api';
 
 const {
 	GHOSTKIT: { events, googleMapsAPIKey },
 } = window;
+
+/**
+ * Text of an HTML string, escaped for the info window. Line breaks become spaces.
+ *
+ * @param {string} html - HTML string.
+ *
+ * @return {string} - text without tags.
+ */
+function htmlToText(html) {
+	const { body } = new window.DOMParser().parseFromString(
+		String(html ?? '').replace(/<br\b/gi, ' <br'),
+		'text/html'
+	);
+
+	return escapeText(body.textContent);
+}
 
 /**
  * Prepare Google Maps.
@@ -36,24 +52,25 @@ events.on(document, 'init.blocks.gkt', () => {
 				markers = [];
 
 				$markers.forEach(($marker) => {
-					const markerData = $marker.dataset;
-
 					const $infoWindow = $marker.querySelector(
 						':scope .ghostkit-pro-google-maps-marker-info-window-text'
 					);
 
-					// info window
-					if ($infoWindow) {
-						markerData.infoWindowText = $infoWindow.innerHTML;
-					}
-
-					markers.push(markerData);
+					markers.push({
+						...$marker.dataset,
+						infoWindowText: $infoWindow?.innerHTML,
+					});
 				});
 
 				// old way.
 			} else if ($this.getAttribute('data-markers')) {
 				try {
-					markers = JSON.parse($this.getAttribute('data-markers'));
+					markers = JSON.parse(
+						$this.getAttribute('data-markers')
+					).map((marker) => ({
+						...marker,
+						infoWindowText: htmlToText(marker.infoWindowText),
+					}));
 				} catch (_evt) {}
 			}
 
