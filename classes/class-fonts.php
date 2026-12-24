@@ -71,7 +71,6 @@ class GhostKit_Fonts {
 	 */
 	public function get_font_loader_list() {
 		$post_id            = null;
-		$fonts_list         = apply_filters( 'gkt_fonts_list', array() );
 		$default_typography = apply_filters( 'gkt_custom_typography', array() );
 		$fonts              = array();
 		$unique_fonts       = array();
@@ -192,6 +191,9 @@ class GhostKit_Fonts {
 
 		// clear array to unique.
 		$unique_fonts = array_map( 'unserialize', array_unique( array_map( 'serialize', $fonts ) ) );
+
+		// The list holds every Google font, so load it only when typography uses a font.
+		$fonts_list = $unique_fonts ? apply_filters( 'gkt_fonts_list', array() ) : array();
 
 		foreach ( $unique_fonts as $font ) {
 			if ( isset( $font['family'] ) && ! empty( $font['family'] ) && array_key_exists( $font['family'], $fonts_list ) ) {

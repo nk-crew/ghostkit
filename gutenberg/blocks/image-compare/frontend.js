@@ -163,21 +163,20 @@ events.on(document, 'mousemove touchmove', (e) => {
 });
 
 // Disable scroll mobile when touching the block.
-window.addEventListener(
-	'touchstart',
-	(e) => {
-		if (!$currentImageCompare) {
-			return;
-		}
-		if (
-			!e.target.classList.contains(
-				'ghostkit-image-compare-images-divider'
-			)
-		) {
-			return;
-		}
-
+function disableScroll(e) {
+	if ($currentImageCompare && e.target === e.currentTarget) {
 		e.preventDefault();
-	},
-	{ passive: false }
-);
+	}
+}
+
+// The browser holds back scrolling under a listener that is not passive, so only the dividers get it.
+// Adding the same listener again does nothing.
+events.on(document, 'init.blocks.gkt', () => {
+	document
+		.querySelectorAll('.ghostkit-image-compare-images-divider')
+		.forEach(($divider) => {
+			$divider.addEventListener('touchstart', disableScroll, {
+				passive: false,
+			});
+		});
+});

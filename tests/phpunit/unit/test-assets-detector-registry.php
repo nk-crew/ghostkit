@@ -168,6 +168,39 @@ class AssetsDetectorRegistryTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Parsing a page should store assets of nested blocks and detect each block once.
+	 */
+	public function test_parse_blocks_detects_each_nested_block_once() {
+		wp_register_style( 'ghostkit-detector-test-nested', false );
+
+		$detected = array();
+
+		add_filter(
+			'gkt_detect_block_assets',
+			function ( $assets, $block ) use ( &$detected ) {
+				$detected[] = $block['blockName'];
+
+				if ( 'core/paragraph' === $block['blockName'] ) {
+					$assets['styles'][] = 'ghostkit-detector-test-nested';
+				}
+
+				return $assets;
+			},
+			10,
+			2
+		);
+
+		GhostKit_Parse_Blocks::parse_blocks(
+			parse_blocks( '<!-- wp:group --><div><!-- wp:quote --><blockquote><!-- wp:paragraph --><p>Text</p><!-- /wp:paragraph --></blockquote><!-- /wp:quote --></div><!-- /wp:group -->' )
+		);
+
+		remove_all_filters( 'gkt_detect_block_assets' );
+
+		$this->assertSame( array( 'core/group', 'core/quote', 'core/paragraph' ), $detected );
+		$this->assertArrayHasKey( 'ghostkit-detector-test-nested', $this->get_stored_assets()['style'] );
+	}
+
+	/**
 	 * Render context should not re-collect block.json handles (parse-time only).
 	 */
 	public function test_render_context_skips_registry_handles() {
