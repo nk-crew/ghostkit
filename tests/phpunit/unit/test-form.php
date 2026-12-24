@@ -1,0 +1,274 @@
+<?php
+/**
+ * Tests for the Form block submission.
+ *
+ * @package ghostkit
+ */
+
+/**
+ * Form submission tests.
+ */
+class GhostKitFormTest extends WP_UnitTestCase {
+	/**
+	 * Default fields of a test form.
+	 */
+	const FIELDS = '<!-- wp:ghostkit/form-field-email {"slug":"field_email","label":"Your \"work\" email","required":true} /--><!-- wp:ghostkit/form-field-text {"slug":"field text","label":"Topic"} /-->';
+
+	/**
+	 * Mails sent during a test.
+	 *
+	 * @var array
+	 */
+	private $mails = array();
+
+	/**
+	 * What wp_mail() returns.
+	 *
+	 * @var bool
+	 */
+	private $is_mail_sent = true;
+
+	/**
+	 * Catch the mails.
+	 */
+	public function set_up() {
+		parent::set_up();
+
+		add_filter( 'pre_wp_mail', array( $this, 'catch_mail' ), 10, 2 );
+	}
+
+	/**
+	 * Reset the request.
+	 */
+	public function tear_down() {
+		$_POST = array();
+
+		parent::tear_down();
+	}
+
+	/**
+	 * Save the mail instead of sending it.
+	 *
+	 * @param null|bool $result Short-circuit value.
+	 * @param array     $mail   Mail arguments.
+	 * @return bool
+	 */
+	public function catch_mail( $result, $mail ) {
+		$this->mails[] = $mail;
+
+		return $this->is_mail_sent;
+	}
+
+	/**
+	 * Render a form the visitor has just sent.
+	 *
+	 * @param array  $data       Sent fields.
+	 * @param string $fields     Inner blocks.
+	 * @param array  $attributes Form block attributes.
+	 * @return string
+	 */
+	private function submit( $data, $fields = self::FIELDS, $attributes = array() ) {
+		$form          = WP_Block_Type_Registry::get_instance()->get_registered( 'ghostkit/form' )->render_callback[0];
+		$content       = '<!-- wp:ghostkit/form ' . wp_json_encode( (object) $attributes ) . ' -->' . $fields . '<!-- /wp:ghostkit/form -->';
+		$form->form_id = 0;
+
+		preg_match( '/name="ghostkit_form_id" value="(\w+)"/', do_blocks( $content ), $form_id );
+
+		$_POST = wp_slash(
+			array_merge(
+				array(
+					'ghostkit_form_id'  => $form_id[1],
+					'__' . $form_id[1] => wp_create_nonce( 'ghostkit_form' ),
+				),
+				$data
+			)
+		);
+
+		$form->form_id = 0;
+		$form->get_post_data();
+
+		return do_blocks( $content );
+	}
+
+	/**
+	 * The mail lists the sent values under the labels of the form.
+	 */
+	public function test_mail_has_the_sent_fields() {
+		$html = $this->submit(
+			array(
+				'field_email' => array(
+					'label' => 'Changed label',
+					'value' => 'visitor@example.org',
+				),
+				'field_text'  => array(
+					'label' => 'Topic',
+					'value' => "It's 0",
+				),
+			)
+		);
+
+		$this->assertStringContainsString( 'ghostkit-alert-form-success', $html );
+		$this->assertCount( 1, $this->mails );
+		$this->assertStringContainsString( 'visitor@example.org', $this->mails[0]['message'] );
+		$this->assertStringContainsString( '<strong>Your "work" email</strong>', $this->mails[0]['message'] );
+		$this->assertStringContainsString( "It's 0", $this->mails[0]['message'] );
+		$this->assertStringNotContainsString( 'Changed label', $this->mails[0]['message'] );
+		$this->assertContains( 'Reply-To: visitor@example.org', $this->mails[0]['headers'] );
+	}
+
+	/**
+	 * Sent fields the form does not have stay out of the mail, unless a filter adds them.
+	 */
+	public function test_mail_has_only_form_fields() {
+		$data = array(
+			'field_email' => array( 'value' => 'visitor@example.org' ),
+			'extra'       => array(
+				'label' => 'Extra field',
+				'value' => 'Extra value',
+			),
+		);
+
+		$this->submit( $data );
+		$this->assertStringNotContainsString( 'Extra', $this->mails[0]['message'] );
+
+		add_filter(
+			'gkt_form_fields',
+			static function ( $fields ) {
+				return $fields + array( 'extra' => array() );
+			}
+		);
+		$this->submit( $data );
+		$this->assertStringContainsString( '<strong>Extra field</strong>', $this->mails[1]['message'] );
+		$this->assertStringContainsString( 'Extra value', $this->mails[1]['message'] );
+	}
+
+	/**
+	 * Fields a visitor may leave empty in the browser.
+	 *
+	 * @return array
+	 */
+	public function data_required_fields() {
+		$options = '"options":[{"label":"One","value":"0","selected":false}]';
+
+		return array(
+			'empty text'             => array( 'text', '', array( 'value' => '' ), false ),
+			'missing text'           => array( 'text', '', array( 'label' => 'Field' ), false ),
+			'zero'                   => array( 'number', '', array( 'value' => '0' ), true ),
+			'unchecked checkbox'     => array( 'checkbox', $options, array( 'label' => 'Field' ), false ),
+			'checked checkbox'       => array( 'checkbox', $options, array( 'value' => array( '0' ) ), true ),
+			'unchecked radio'        => array( 'radio', $options, array( 'label' => 'Field' ), false ),
+			'empty select'           => array( 'select', $options, array( 'value' => '' ), false ),
+			'empty textarea'         => array( 'textarea', '', array( 'value' => '' ), false ),
+			'first name without last' => array(
+				'name',
+				'"nameFields":"first-last"',
+				array(
+					'value' => 'Ann',
+					'last'  => '',
+				),
+				true,
+			),
+			'hidden field'           => array( 'hidden', '', array( 'value' => '' ), true ),
+		);
+	}
+
+	/**
+	 * A required field without a value stops the mail.
+	 *
+	 * @dataProvider data_required_fields
+	 *
+	 * @param string $type       Field type.
+	 * @param string $attributes Block attributes as JSON.
+	 * @param array  $sent       Sent field.
+	 * @param bool   $is_sent    Whether the form sends the mail.
+	 */
+	public function test_required_field( $type, $attributes, $sent, $is_sent ) {
+		$field = '<!-- wp:ghostkit/form-field-' . $type . ' {"slug":"field","label":"Field","required":true' . ( $attributes ? ',' . $attributes : '' ) . '} /-->';
+		$html  = $this->submit( array( 'field' => $sent ), $field );
+
+		$this->assertCount( $is_sent ? 1 : 0, $this->mails );
+		$this->assertStringContainsString( $is_sent ? 'ghostkit-alert-form-success' : 'Please fill in all required fields.', $html );
+	}
+
+	/**
+	 * A field that is not required may be empty.
+	 */
+	public function test_optional_field_may_be_empty() {
+		$this->submit(
+			array(
+				'field_email' => array( 'value' => 'visitor@example.org' ),
+				'field_text'  => array( 'value' => '' ),
+			)
+		);
+
+		$this->assertCount( 1, $this->mails );
+	}
+
+	/**
+	 * The filter makes a field optional.
+	 */
+	public function test_filter_makes_a_field_optional() {
+		add_filter(
+			'gkt_form_fields',
+			static function ( $fields ) {
+				$fields['field_email']['required'] = false;
+				return $fields;
+			}
+		);
+		$this->submit( array( 'field_email' => array( 'value' => '' ) ) );
+
+		$this->assertCount( 1, $this->mails );
+	}
+
+	/**
+	 * A form with an old nonce or a filled honeypot sends no mail.
+	 */
+	public function test_nonce_and_honeypot() {
+		$data = array( 'field_email' => array( 'value' => 'visitor@example.org' ) );
+
+		$this->submit( $data + array( 'ghostkit_verify_email' => 'bot@example.org' ) );
+		$this->assertCount( 0, $this->mails );
+
+		$html = $this->submit( $data + array( '__gkt_form_' . hash( 'crc32b', 'ghostkit_form_0' ) => 'old' ) );
+		$this->assertCount( 0, $this->mails );
+		$this->assertStringContainsString( 'ghostkit-alert-form-error', $html );
+	}
+
+	/**
+	 * With reCAPTCHA keys the mail goes out only for a good score.
+	 */
+	public function test_recaptcha_score() {
+		update_option( 'ghostkit_google_recaptcha_api_site_key', 'site' );
+		update_option( 'ghostkit_google_recaptcha_api_secret_key', 'secret' );
+
+		$score = 0.1;
+		add_filter(
+			'pre_http_request',
+			static function () use ( &$score ) {
+				return array(
+					'body'     => wp_json_encode(
+						array(
+							'success' => true,
+							'action'  => 'ghostkit',
+							'score'   => $score,
+						)
+					),
+					'response' => array( 'code' => 200 ),
+				);
+			}
+		);
+
+		$data = array( 'field_email' => array( 'value' => 'visitor@example.org' ) );
+
+		$this->submit( $data );
+		$this->assertCount( 0, $this->mails, 'No token.' );
+
+		$data['ghostkit_form_google_recaptcha'] = 'token';
+		$this->submit( $data );
+		$this->assertCount( 0, $this->mails, 'Low score.' );
+
+		$score = 0.9;
+		$this->submit( $data );
+		$this->assertCount( 1, $this->mails, 'Good score.' );
+	}
+}
