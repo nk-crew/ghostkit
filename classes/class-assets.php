@@ -629,7 +629,8 @@ JS;
 			'googleMapsAPIKey'            => get_option( 'ghostkit_google_maps_api_key' ),
 			'googleMapsAPIUrl'            => 'https://maps.googleapis' . $gmaps_suffix . '/maps/api/js?v=3.exp&language=' . esc_attr( $gmaps_locale ),
 			'googleReCaptchaAPISiteKey'   => $recaptcha_site_key,
-			'googleReCaptchaAPISecretKey' => is_admin() ? $recaptcha_secret_key : '',
+			// Same capability as the route that saves the key.
+			'googleReCaptchaAPISecretKey' => is_admin() && current_user_can( 'manage_options' ) ? $recaptcha_secret_key : '',
 			'sidebars'                    => $sidebars,
 			'icons'                       => is_admin() ? GhostKit_Icons_List::get_packs() : array(),
 			'namedIcons'                  => is_admin() ? GhostKit_Icons_List::get_named_icons() : array(),
