@@ -143,6 +143,42 @@ class GhostKitFormTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A field printed by a shortcode is a field of the form.
+	 */
+	public function test_mail_has_the_fields_of_a_shortcode() {
+		add_shortcode(
+			'test_details',
+			static function () {
+				return '<input type="hidden" name="details[label]" value="Details"><input name="details[value]" required>';
+			}
+		);
+		$fields = '<!-- wp:shortcode -->[test_details]<!-- /wp:shortcode -->';
+
+		$this->submit( array( 'details' => array( 'value' => 'Second floor' ) ), $fields );
+		$this->submit( array( 'details' => array( 'value' => '' ) ), $fields );
+		remove_shortcode( 'test_details' );
+
+		$this->assertCount( 1, $this->mails );
+		$this->assertStringContainsString( '<strong>Details</strong>', $this->mails[0]['message'] );
+		$this->assertStringContainsString( 'Second floor', $this->mails[0]['message'] );
+	}
+
+	/**
+	 * The browser sends both values of two fields with one name, and PHP keeps the last one.
+	 */
+	public function test_last_of_two_fields_with_one_name_decides() {
+		$required = '<!-- wp:ghostkit/form-field-text {"slug":"field","label":"One","required":true} /-->';
+		$optional = '<!-- wp:ghostkit/form-field-textarea {"slug":"field","label":"Two"} /-->';
+		$sent     = array( 'field' => array( 'value' => '' ) );
+
+		$this->submit( $sent, $optional . $required );
+		$this->assertCount( 0, $this->mails );
+
+		$this->submit( $sent, $required . $optional );
+		$this->assertCount( 1, $this->mails );
+	}
+
+	/**
 	 * Fields a visitor may leave empty in the browser.
 	 *
 	 * @return array
