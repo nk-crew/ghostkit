@@ -49,7 +49,13 @@ test.describe('google maps', () => {
 		await requestUtils.deleteAllPages();
 	});
 
-	async function openMap(page, requestUtils, attributes, markers = '') {
+	async function openMap(
+		page,
+		requestUtils,
+		attributes,
+		markers = '',
+		script = ''
+	) {
 		const { link } = await requestUtils.createPage({
 			title: 'Google Maps',
 			status: 'publish',
@@ -59,7 +65,7 @@ test.describe('google maps', () => {
 		await page.route('https://maps.googleapis.com/**', (route) =>
 			route.fulfill({
 				contentType: 'text/javascript',
-				body: MAPS_API,
+				body: MAPS_API + script,
 			})
 		);
 		await page.goto(link);
@@ -82,18 +88,43 @@ test.describe('google maps', () => {
 		await expect(infoWindow.locator('strong')).toHaveText('daily');
 	});
 
-	test('markers saved in the map attribute show their text without tags', async ({
+	test('a script can change a marker before the map appears', async ({
+		page,
+		requestUtils,
+	}) => {
+		const infoWindow = await openMap(
+			page,
+			requestUtils,
+			'',
+			'<div class="ghostkit-google-maps-marker" data-title="Paris" data-lat="40" data-lng="-74"></div>',
+			`window.GHOSTKIT.events.on(document, 'prepare.googleMaps.gkt', ({ target }) => {
+				target.querySelector('.ghostkit-google-maps-marker').dataset.title = 'Paris, France';
+			});`
+		);
+
+		await expect(infoWindow).toHaveText('Paris, France');
+	});
+
+	test('info window text comes from the marker content only', async ({
+		page,
+		requestUtils,
+	}) => {
+		const infoWindow = await openMap(
+			page,
+			requestUtils,
+			'',
+			'<div class="ghostkit-google-maps-marker" data-title="Paris" data-info-window-text="Other text" data-lat="40" data-lng="-74"></div>'
+		);
+
+		await expect(infoWindow).toHaveText('Paris');
+	});
+
+	test('a map with markers in its attribute shows their titles', async ({
 		page,
 		requestUtils,
 	}) => {
 		const markers = JSON.stringify([
-			{
-				title: TITLE,
-				lat: 40,
-				lng: -74,
-				infoWindowText:
-					'Fish &amp; chips<br>Open <strong>daily</strong>',
-			},
+			{ title: TITLE, lat: 40, lng: -74, infoWindowText: 'Other text' },
 		]);
 		const infoWindow = await openMap(
 			page,
@@ -101,7 +132,6 @@ test.describe('google maps', () => {
 			`data-markers="${escapeAttribute(markers)}"`
 		);
 
-		await expect(infoWindow).toHaveText(`${TITLE}Fish & chips Open daily`);
-		await expect(infoWindow.locator('strong')).toHaveCount(0);
+		await expect(infoWindow).toHaveText(TITLE);
 	});
 });

@@ -11,7 +11,7 @@ const {
  *
  * @return {string} - HTML that shows this text.
  */
-export function escapeText(text) {
+function escapeText(text) {
 	const $element = document.createElement('div');
 	$element.textContent = text;
 
