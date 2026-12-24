@@ -1,5 +1,6 @@
 import apiFetch from '@wordpress/api-fetch';
 import { ExternalLink, PanelBody, TextControl } from '@wordpress/components';
+import { useSelect } from '@wordpress/data';
 import { useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { debounce } from 'throttle-debounce';
@@ -31,6 +32,14 @@ export default function BlockSettings() {
 	const [apiSecretKey, setApiSecretKey] = useState(
 		GHOSTKIT.googleReCaptchaAPISecretKey
 	);
+	const canSaveKeys = useSelect(
+		(select) => select('core').canUser('create', 'settings'),
+		[]
+	);
+
+	if (!canSaveKeys) {
+		return null;
+	}
 
 	return (
 		<PanelBody
