@@ -31,7 +31,8 @@ class GhostKit_TOC_Block {
 	private $available_headings = array();
 
 	/**
-	 * Anchors for the pattern headings saved without one, by the slug of the heading.
+	 * Anchors for the pattern headings saved without one, by the tag and the slug of the heading.
+	 * Holds null in the place of a post heading, which stays without an anchor.
 	 *
 	 * @var array
 	 */
@@ -122,7 +123,7 @@ class GhostKit_TOC_Block {
 	 * @param Array      $allowed_headers array with allowed headers.
 	 * @param Array|null $overrides values the pattern around these blocks gets from its instance, by block name. Null outside patterns.
 	 *
-	 * @return Array headings array. Pattern headings may have an empty anchor.
+	 * @return Array headings array. Without a saved anchor it is empty in pattern headings and null in others.
 	 */
 	public function get_all_headings( $blocks, $allowed_headers, $overrides = null ) {
 		$headings = array();
@@ -157,12 +158,12 @@ class GhostKit_TOC_Block {
 						$data['content'] = wp_strip_all_tags( $override );
 					}
 
-					// Only an editor with a TOC gives anchors to headings, and the one of patterns has none.
-					if ( $data['content'] && ( $data['id'] || null !== $overrides ) ) {
+					if ( $data['content'] ) {
 						$headings[] = array(
 							'level'   => $level,
 							'content' => $data['content'],
-							'anchor'  => $data['id'],
+							// Only an editor with a TOC gives anchors to headings, and the one of patterns has none.
+							'anchor'  => $data['id'] || null !== $overrides ? $data['id'] : null,
 						);
 					}
 				}
@@ -190,9 +191,11 @@ class GhostKit_TOC_Block {
 			}
 
 			$slug   = sanitize_title( $heading['content'] );
+			$key    = 'H' . $heading['level'] . $slug;
 			$anchor = urldecode( $slug );
 
-			if ( ! $slug ) {
+			if ( ! $slug || null === $heading['anchor'] ) {
+				$this->pattern_anchors[ $key ][] = null;
 				unset( $headings[ $k ] );
 				continue;
 			}
@@ -201,9 +204,9 @@ class GhostKit_TOC_Block {
 				$anchor = urldecode( $slug ) . '-' . $i;
 			}
 
-			$used[]                           = $anchor;
-			$headings[ $k ]['anchor']         = $anchor;
-			$this->pattern_anchors[ $slug ][] = $anchor;
+			$used[]                          = $anchor;
+			$headings[ $k ]['anchor']        = $anchor;
+			$this->pattern_anchors[ $key ][] = $anchor;
 		}
 
 		return array_values( $headings );
@@ -221,14 +224,20 @@ class GhostKit_TOC_Block {
 			return $content;
 		}
 
-		$slug      = sanitize_title( $content );
 		$processor = new WP_HTML_Tag_Processor( $content );
 
-		if ( empty( $this->pattern_anchors[ $slug ] ) || ! $processor->next_tag() || $processor->get_attribute( 'id' ) ) {
+		if ( ! $processor->next_tag() || $processor->get_attribute( 'id' ) ) {
 			return $content;
 		}
 
-		$processor->set_attribute( 'id', array_shift( $this->pattern_anchors[ $slug ] ) );
+		$key    = $processor->get_tag() . sanitize_title( $content );
+		$anchor = empty( $this->pattern_anchors[ $key ] ) ? null : array_shift( $this->pattern_anchors[ $key ] );
+
+		if ( ! $anchor ) {
+			return $content;
+		}
+
+		$processor->set_attribute( 'id', $anchor );
 
 		return $processor->get_updated_html();
 	}

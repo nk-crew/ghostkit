@@ -155,4 +155,16 @@ class GhostKitTocSyncedPatternsTest extends WP_UnitTestCase {
 			$this->toc_links( self::TOC . $this->heading( 'terms-rules' ) . sprintf( $plain, 'Post' ) . $pattern . $pattern )
 		);
 	}
+
+	/**
+	 * A link leads to the heading of the pattern, not to one with the same text before it.
+	 */
+	public function test_pattern_heading_repeats_the_text_of_others() {
+		$plain   = '<!-- wp:heading {"className":"%1$s"} --><h2 class="wp-block-heading %1$s">Shipping</h2><!-- /wp:heading -->';
+		$small   = '<!-- wp:heading {"level":5} --><h5 class="wp-block-heading">Shipping</h5><!-- /wp:heading -->';
+		$content = self::TOC . sprintf( $plain, 'post' ) . $this->pattern( $small . sprintf( $plain, 'pattern' ) );
+
+		$this->assertSame( array( 'shipping' => 'Shipping' ), $this->toc_links( $content ) );
+		$this->assertMatchesRegularExpression( '#<h2[^>]* id="shipping"[^>]* class="[^"]*pattern|<h2[^>]* class="[^"]*pattern[^>]* id="shipping"#', apply_filters( 'the_content', get_the_content() ) );
+	}
 }
