@@ -1,6 +1,7 @@
 {
 	"extends": ["@nk-crew/plugin-toolkit/biome"],
 	"linter": {
+		"includes": ["**", "!**/tests/e2e/fixtures"],
 		"rules": {
 			"a11y": {
 				"noSvgWithoutTitle": "off",
