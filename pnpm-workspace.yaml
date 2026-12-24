@@ -5,6 +5,7 @@ nodeLinker: hoisted
 # None of these needs its install script: @parcel/watcher and
 # fs-ext-extra-prebuilt load prebuilt binaries, and core-js only prints a banner.
 allowBuilds:
+  "@swc/core": false
   "@parcel/watcher": false
   core-js: false
   core-js-pure: false
