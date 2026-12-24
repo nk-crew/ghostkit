@@ -306,8 +306,7 @@ class GhostKit_Form_Block {
 					}
 
 					if ( ! $success ) {
-						$error    = error_get_last();
-						$errors[] = isset( $error['message'] ) ? $error['message'] : esc_html__( 'Something went wrong while trying to send the form.', 'ghostkit' );
+						$errors[] = esc_html__( 'Something went wrong while trying to send the form.', 'ghostkit' );
 					}
 				}
 			} else {
@@ -333,8 +332,10 @@ class GhostKit_Form_Block {
 
 			// Form submit success.
 		} elseif ( $success ) {
+			$redirect = 'redirect' === $attributes['confirmationType'] ? esc_url_raw( $attributes['confirmationRedirect'] ?? '' ) : '';
+
 			ob_start();
-			if ( 'redirect' === $attributes['confirmationType'] ) {
+			if ( $redirect ) {
 				?>
 				<div class="ghostkit-alert ghostkit-alert-form ghostkit-alert-form-success"><div class="ghostkit-alert-content"><p>
 					<?php
@@ -342,14 +343,14 @@ class GhostKit_Form_Block {
 						sprintf(
 							// translators: %s - redirect link.
 							__( 'Your form is successfully submitted. Redirecting to %s...', 'ghostkit' ),
-							'<a href="' . esc_url( $attributes['confirmationRedirect'] ) . '">' . esc_url( $attributes['confirmationRedirect'] ) . '</a>'
+							'<a href="' . esc_url( $redirect ) . '">' . esc_url( $redirect ) . '</a>'
 						)
 					);
 					?>
 				</p></div></div>
 				<script>
 					setTimeout( () => {
-						window.location.href = "<?php echo esc_url( $attributes['confirmationRedirect'] ); ?>";
+						window.location.href = <?php echo wp_json_encode( $redirect, JSON_HEX_TAG ); ?>;
 					}, 3000 );
 				</script>
 				<?php

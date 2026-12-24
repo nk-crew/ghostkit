@@ -271,4 +271,55 @@ class GhostKitFormTest extends WP_UnitTestCase {
 		$this->submit( $data );
 		$this->assertCount( 1, $this->mails, 'Good score.' );
 	}
+
+	/**
+	 * A visitor goes to the address from the settings, with all its parameters.
+	 */
+	public function test_redirect_keeps_the_address() {
+		$data = array( 'field_email' => array( 'value' => 'visitor@example.org' ) );
+		$url  = 'https://example.org/thanks/?a=1&b=2#top';
+		$html = $this->submit(
+			$data,
+			self::FIELDS,
+			array(
+				'confirmationType'     => 'redirect',
+				'confirmationRedirect' => $url,
+			)
+		);
+
+		preg_match( '/window\.location\.href = (.*);/', $html, $address );
+		$this->assertSame( $url, json_decode( $address[1] ) );
+	}
+
+	/**
+	 * A redirect without an address shows the confirmation message.
+	 */
+	public function test_redirect_without_address_shows_the_message() {
+		$data = array( 'field_email' => array( 'value' => 'visitor@example.org' ) );
+		$html = $this->submit(
+			$data,
+			self::FIELDS,
+			array(
+				'confirmationType'    => 'redirect',
+				'confirmationMessage' => 'Thanks for the letter',
+			)
+		);
+
+		$this->assertStringContainsString( 'Thanks for the letter', $html );
+		$this->assertStringNotContainsString( 'window.location.href', $html );
+	}
+
+	/**
+	 * When the mail is not sent, the visitor sees a message of the form.
+	 */
+	public function test_mail_failure_shows_the_form_message() {
+		$this->is_mail_sent = false;
+
+		// A notice of any other plugin earlier on the page.
+		@trigger_error( 'Notice of another plugin' ); // phpcs:ignore
+		$html = $this->submit( array( 'field_email' => array( 'value' => 'visitor@example.org' ) ) );
+
+		$this->assertStringContainsString( 'Something went wrong while trying to send the form.', $html );
+		$this->assertStringNotContainsString( 'another plugin', $html );
+	}
 }
