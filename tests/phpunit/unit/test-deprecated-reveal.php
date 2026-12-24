@@ -62,4 +62,15 @@ class GhostKitDeprecatedRevealTest extends WP_UnitTestCase {
 			json_decode( $processor->get_attribute( 'data-gkt-effects' ), true )
 		);
 	}
+
+	/**
+	 * The block stays hidden until the script of the effects runs.
+	 */
+	public function test_old_value_adds_the_script() {
+		wp_dequeue_script( 'ghostkit-extension-effects' );
+
+		do_blocks( '<!-- wp:paragraph --><p data-ghostkit-sr="fade-up">Text</p><!-- /wp:paragraph -->' );
+
+		$this->assertTrue( wp_script_is( 'ghostkit-extension-effects' ) );
+	}
 }
