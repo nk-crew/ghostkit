@@ -142,7 +142,6 @@ if ( ! class_exists( 'GhostKit' ) ) :
 			wp_prime_option_caches(
 				array(
 					'ghostkit_breakpoints_css',
-					'ghostkit_color_palette',
 					'ghostkit_custom_code',
 					'ghostkit_customizer_fields',
 					'ghostkit_disabled_blocks',

@@ -171,7 +171,7 @@ function disableScroll(e) {
 
 // The browser holds back scrolling under a listener that is not passive, so only the dividers get it.
 // Adding the same listener again does nothing.
-events.on(document, 'init.blocks.gkt', () => {
+function watchDividers() {
 	document
 		.querySelectorAll('.ghostkit-image-compare-images-divider')
 		.forEach(($divider) => {
@@ -179,4 +179,8 @@ events.on(document, 'init.blocks.gkt', () => {
 				passive: false,
 			});
 		});
-});
+}
+
+// A page that does not change after a deferred script runs never fires the event.
+watchDividers();
+events.on(document, 'init.blocks.gkt', watchDividers);
