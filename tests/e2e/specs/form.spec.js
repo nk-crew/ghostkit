@@ -103,6 +103,11 @@ test.describe('form', () => {
 			});
 
 			expect(canUser).toBe(false);
+			expect(
+				await page.evaluate(
+					() => window.GHOSTKIT.googleReCaptchaAPISecretKey
+				)
+			).toBe('');
 			await expect(
 				page.getByRole('button', { name: 'Confirmation' })
 			).toBeVisible();
