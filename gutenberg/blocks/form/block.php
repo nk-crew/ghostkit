@@ -191,9 +191,24 @@ class GhostKit_Form_Block {
 
 		$url .= '#' . $form_id;
 
-		// Add unique slug to id and for attributes.
-		$inner_blocks = str_replace( 'id="', 'id="' . $form_id . '_', $inner_blocks );
-		$inner_blocks = str_replace( 'for="', 'for="' . $form_id . '_', $inner_blocks );
+		// Add unique slug to the ids of fields and to their labels.
+		$processor = new WP_HTML_Tag_Processor( $inner_blocks );
+
+		while ( $processor->next_tag() ) {
+			$attribute = array(
+				'INPUT'    => 'id',
+				'SELECT'   => 'id',
+				'TEXTAREA' => 'id',
+				'LABEL'    => 'for',
+			)[ $processor->get_tag() ] ?? '';
+			$value     = $attribute ? $processor->get_attribute( $attribute ) : null;
+
+			if ( is_string( $value ) ) {
+				$processor->set_attribute( $attribute, $form_id . '_' . $value );
+			}
+		}
+
+		$inner_blocks = $processor->get_updated_html();
 
 		// Google reCaptcha.
 		$recaptcha_site_key   = get_option( 'ghostkit_google_recaptcha_api_site_key' );
