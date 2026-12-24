@@ -8,7 +8,8 @@
 	"scripts": {
 		"dev": "wp-scripts start -- inline --hot --progress",
 		"build": "wp-scripts build --progress && node scripts/required-assets.cjs --record",
-		"build:prod": "gulp zip-clean && pnpm run make-pot && pnpm run make-json && pnpm run build && gulp zip && pnpm run test:package",
+		"translate": "pnpm run make-pot && pnpm run make-json",
+		"build:prod": "gulp zip-clean && pnpm run \"/^(translate|build)$/\" && gulp zip && pnpm run test:package",
 		"bump:patch": "gulp bump --type patch",
 		"bump:minor": "gulp bump --type minor",
 		"bump:major": "gulp bump --type major",
