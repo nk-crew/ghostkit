@@ -11,7 +11,7 @@ import {
 	Spinner,
 } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
-import { RawHTML, useMemo, useRef } from '@wordpress/element';
+import { RawHTML, useRef } from '@wordpress/element';
 import { applyFilters } from '@wordpress/hooks';
 import { __ } from '@wordpress/i18n';
 import classnames from 'classnames/dedupe';
@@ -33,26 +33,25 @@ export default function BlockEdit(props) {
 
 	const { title, allowedHeaders, listStyle } = attributes;
 
-	// `getAllHeadings` builds a new array on every call, so deriving it inside the
-	// selector would hand `useSelect` a fresh identity each run and force a re-render.
-	const blocks = useSelect(
-		(select) => select('core/block-editor').getBlocks(),
-		[]
-	);
+	// `getAllHeadings` builds a new array on every call, so only primitive values leave
+	// the selector. Otherwise `useSelect` would re-render the block on every store change.
+	const { hasHeadings, tocHTML } = useSelect(
+		(select) => {
+			const headings = getAllHeadings(
+				select('core/block-editor'),
+				allowedHeaders
+			);
 
-	const headings = useMemo(
-		() => getAllHeadings(blocks, allowedHeaders),
-		[blocks, allowedHeaders]
-	);
-
-	const tocHTML = useSelect(
-		(select) =>
-			select('ghostkit/blocks/table-of-contents').getTOC({
-				headings,
-				allowedHeaders,
-				listStyle,
-			}),
-		[headings, allowedHeaders, listStyle]
+			return {
+				hasHeadings: headings.length > 0,
+				tocHTML: select('ghostkit/blocks/table-of-contents').getTOC({
+					headings,
+					allowedHeaders,
+					listStyle,
+				}),
+			};
+		},
+		[allowedHeaders, listStyle]
 	);
 
 	className = classnames('ghostkit-toc', className);
@@ -60,8 +59,7 @@ export default function BlockEdit(props) {
 
 	// Save old toc HTML.
 	if (
-		headings &&
-		headings.length &&
+		hasHeadings &&
 		tocHTML &&
 		(!oldTocHTML.current || oldTocHTML.current !== tocHTML)
 	) {
@@ -137,7 +135,7 @@ export default function BlockEdit(props) {
 					/>
 				</PanelBody>
 			</InspectorControls>
-			{headings && headings.length ? (
+			{hasHeadings ? (
 				<>
 					{!RichText.isEmpty(title) || isSelected ? (
 						<RichText
