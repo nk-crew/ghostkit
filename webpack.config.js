@@ -7,7 +7,7 @@ const defaultConfig = require('@wordpress/scripts/config/webpack.config');
 const CopyWebpackPlugin = require('copy-webpack-plugin');
 const RemoveEmptyScriptsPlugin = require('webpack-remove-empty-scripts');
 const RtlCssPlugin = require('rtlcss-webpack-plugin');
-const TerserPlugin = require('terser-webpack-plugin');
+const { createMinimizer } = require('@nk-crew/plugin-toolkit/minimizer');
 
 const isProduction = process.env.NODE_ENV === 'production';
 const FileManagerPlugin = require('filemanager-webpack-plugin');
@@ -101,23 +101,7 @@ const vendorFiles = [
 
 cssRule.use[1].options.url = false;
 
-// The minifier options of @wordpress/scripts, with SWC in place of Terser.
-const minimizer = [
-	new TerserPlugin({
-		minify: TerserPlugin.swcMinify,
-		// SWC runs in threads of its own.
-		parallel: false,
-		terserOptions: {
-			// Keeps SWC from adding syntax that Babel compiled away. The default follows
-			// the browserslist and turns `catch (e) {}` into `catch {}`.
-			ecma: 5,
-			compress: { passes: 2 },
-			format: { comments: { regex: '[Tt]ranslators:' } },
-			mangle: { reserved: ['__', '_n', '_nx', '_x'] },
-		},
-		extractComments: false,
-	}),
-];
+const minimizer = createMinimizer();
 
 // Prepare JS for assets.
 const entryAssetsJs = glob
@@ -362,13 +346,7 @@ const lottieConfig = {
 		filename: '[name].js',
 	},
 	optimization: {
-		minimizer: [
-			new TerserPlugin({
-				minify: TerserPlugin.swcMinify,
-				parallel: false,
-				terserOptions: { ecma: 5, compress: { passes: 2 } },
-			}),
-		],
+		minimizer: createMinimizer({ extractComments: true }),
 	},
 	module: {
 		rules: [
