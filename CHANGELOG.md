@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+= 4.0.3 - Dec 24, 2026 =
+
+* improved page speed: Ghost Kit starts its blocks fewer times while a page loads, no longer checks every block on each tick of a counter or countdown, and sends fewer database queries
+* changed the Google Fonts list to load only on sites whose typography uses a font
+* changed `init.blocks.gkt` to stop firing when only text or comments change after the page has loaded
+* added screen reader names to linked Icon Box, Counter Box and Testimonial blocks and to Progress bars
+* updated Jarallax to 3.2.1, Motion to 15.0.3 and Lottie to 5.13.0 for parallax backgrounds, effects and animations
+* **Pro:**
+* improved page speed: Magnifying Image and Interactive Link use no animation frames until someone hovers them
+* updated Lucide icons to 1.94.0 with 345 new icons. Some icons have new names in the picker, and icons already on your pages stay as they are
+
 = 4.0.2 - Dec 13, 2026 =
 
 * aligned the Free plugin and the copy included in Ghost Kit Pro at version 4.0.2

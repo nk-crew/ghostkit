@@ -27,6 +27,7 @@ overrides:
 minimumReleaseAgeExclude:
   - "@nk-crew/*"
   - "@reuse-sh/*"
+  - jarallax
 
 patchedDependencies:
   gist-simple@2.1.0: patches/gist-simple@2.1.0.patch

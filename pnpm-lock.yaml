@@ -228,8 +228,8 @@ importers:
         specifier: ^0.2.0
         version: 0.2.0
       jarallax:
-        specifier: ^3.2.0
-        version: 3.2.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: ^3.2.1
+        version: 3.2.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       lorem-ipsum:
         specifier: ^3.0.0
         version: 3.0.0
@@ -4771,8 +4771,8 @@ packages:
   jackspeak@3.4.3:
     resolution: {integrity: sha512-OGlZQpz2yfahA/Rd1Y8Cd9SIEsqvXkLVoSw/cgwhnhFMDbsQFeZYoJJ7bIZBS9BcamUW96asq/npPWugM+RQBw==}
 
-  jarallax@3.2.0:
-    resolution: {integrity: sha512-AJSg7c/eTXiQ7/Qc7VotMOLMtXH/5s41s0Gd4FVsxL1rd1TASz3N84s/DdCoL0heTSzxOnQLDWnRZUXij6gqtg==}
+  jarallax@3.2.1:
+    resolution: {integrity: sha512-l4T3SLO7doNsC6a5PPYb34ZQgAOcwBKUtwleVG/5TKDloh+Gus4MmR73A8MU1e6QCq9uH0uWi2Eo0AE0n0nj2Q==}
     peerDependencies:
       react: ^18.3.1
       react-dom: ^18.3.1
@@ -12513,7 +12513,7 @@ snapshots:
     optionalDependencies:
       '@pkgjs/parseargs': 0.11.0
 
-  jarallax@3.2.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1):
+  jarallax@3.2.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1):
     dependencies:
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
