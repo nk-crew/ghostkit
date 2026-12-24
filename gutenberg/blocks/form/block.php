@@ -389,8 +389,10 @@ class GhostKit_Form_Block {
 	 * @return array
 	 */
 	private function get_fields( $block_content, $form_id, $attributes ) {
-		$fields    = array();
-		$processor = new WP_HTML_Tag_Processor( $block_content );
+		$fields = array();
+
+		// WordPress replaces shortcodes after blocks, so their fields are not in the form yet.
+		$processor = new WP_HTML_Tag_Processor( do_shortcode( $block_content ) );
 
 		while ( $processor->next_tag() ) {
 			$name = $processor->get_attribute( 'name' );
@@ -417,8 +419,9 @@ class GhostKit_Form_Block {
 
 			if ( 'label' === $key ) {
 				$fields[ $slug ]['label'] = (string) $processor->get_attribute( 'value' );
-			} elseif ( 'value' === $key && null !== $processor->get_attribute( 'required' ) && 'hidden' !== $processor->get_attribute( 'type' ) ) {
-				$fields[ $slug ]['required'] = true;
+			} elseif ( 'value' === $key ) {
+				// When two fields share a name, PHP keeps the value of the last one.
+				$fields[ $slug ]['required'] = null !== $processor->get_attribute( 'required' ) && 'hidden' !== $processor->get_attribute( 'type' );
 			}
 		}
 
