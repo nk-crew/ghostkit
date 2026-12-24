@@ -1,0 +1,12 @@
+includes:
+	- phpstan-baseline.neon
+
+parameters:
+	level: 5
+	paths:
+		- class-ghost-kit.php
+		- classes
+		- gutenberg
+		- settings
+	treatPhpDocTypesAsCertain: false
+	tmpDir: .cache/phpstan
