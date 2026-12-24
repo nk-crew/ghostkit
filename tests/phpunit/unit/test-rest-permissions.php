@@ -67,6 +67,74 @@ class GhostKitRestPermissionsTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Every route answers the users of its level and refuses everyone below. A new route needs a line here.
+	 */
+	public function test_who_may_call_each_route() {
+		$designer_id = $this->login_as( 'contributor' );
+		get_user_by( 'id', $designer_id )->add_cap( 'edit_theme_options' );
+
+		// Attached to a public post, so a contributor may read it.
+		$attachment_id = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg', self::factory()->post->create() );
+
+		// From the fewest rights to the most.
+		$users  = array(
+			'visitor'            => 0,
+			'subscriber'         => $this->login_as( 'subscriber' ),
+			'contributor'        => $this->login_as( 'contributor' ),
+			'edit_theme_options' => $designer_id,
+			'administrator'      => $this->login_as( 'administrator' ),
+		);
+		$routes = array(
+			'/get_customizer'               => 'edit_theme_options',
+			'/get_attachment_image/(?P<id>[\\d]+)' => 'contributor',
+			'/get_icons'                    => 'contributor',
+			'/get_table_of_contents'        => 'visitor',
+			'/get_custom_code'              => 'edit_theme_options',
+			'/update_custom_code'           => 'administrator',
+			'/update_color_palette'         => 'administrator',
+			'/get_custom_typography'        => 'edit_theme_options',
+			'/update_custom_typography'     => 'administrator',
+			'/update_google_maps_api_key'   => 'administrator',
+			'/update_google_recaptcha_keys' => 'administrator',
+			'/update_disabled_blocks'       => 'administrator',
+			'/update_settings'              => 'administrator',
+			'/get_custom_fonts'             => 'edit_theme_options',
+			'/update_custom_fonts'          => 'administrator',
+		);
+
+		$registered = rest_get_server()->get_routes( 'ghostkit/v1' );
+		unset( $registered['/ghostkit/v1'] );
+
+		$this->assertEqualsCanonicalizing(
+			array_map(
+				static function ( $route ) {
+					return '/ghostkit/v1' . $route;
+				},
+				array_keys( $routes )
+			),
+			array_keys( $registered )
+		);
+
+		foreach ( $routes as $route => $level ) {
+			$method     = str_starts_with( $route, '/update_' ) ? 'POST' : 'GET';
+			$path       = '/ghostkit/v1' . str_replace( '(?P<id>[\\d]+)', $attachment_id, $route );
+			$is_allowed = false;
+
+			foreach ( $users as $user => $user_id ) {
+				$is_allowed = $is_allowed || $user === $level;
+
+				wp_set_current_user( $user_id );
+				$data = rest_get_server()->dispatch( new WP_REST_Request( $method, $path ) )->get_data();
+
+				// Other errors of a route have no `code`.
+				$is_refused = in_array( $data['code'] ?? '', array( 'user_dont_have_permission', 'rest_forbidden' ), true );
+
+				$this->assertSame( $is_allowed, ! $is_refused, "$route for $user" );
+			}
+		}
+	}
+
+	/**
 	 * Attachment image tags need edit_posts.
 	 */
 	public function test_attachment_image_permissions() {
