@@ -521,8 +521,8 @@ JS;
 
 		// Jarallax.
 		if ( apply_filters( 'gkt_enqueue_plugin_jarallax', true ) ) {
-			self::register_script( 'jarallax', 'assets/vendor/jarallax/dist/jarallax.min', array(), '3.2.0' );
-			self::register_script( 'jarallax-video', 'assets/vendor/jarallax/dist/jarallax-video.min', array( 'jarallax' ), '3.2.0' );
+			self::register_script( 'jarallax', 'assets/vendor/jarallax/dist/jarallax.min', array(), '3.2.1' );
+			self::register_script( 'jarallax-video', 'assets/vendor/jarallax/dist/jarallax-video.min', array( 'jarallax' ), '3.2.1' );
 		}
 
 		// Swiper.

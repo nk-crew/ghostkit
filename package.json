@@ -1,7 +1,7 @@
 {
 	"name": "ghostkit",
 	"title": "Ghost Kit",
-	"version": "4.0.2",
+	"version": "4.0.3",
 	"description": "Page Builder Blocks and Extensions for Gutenberg",
 	"license": "GPL-2.0",
 	"author": "nK <https://nkdev.info>",
@@ -84,7 +84,7 @@
 		"gist-simple": "^2.1.0",
 		"gutenberg-react-select-styles": "^0.1.1",
 		"ivent": "^0.2.0",
-		"jarallax": "^3.2.0",
+		"jarallax": "^3.2.1",
 		"lorem-ipsum": "^3.0.0",
 		"lottie-web": "5.13.0",
 		"luxon": "^3.7.2",
