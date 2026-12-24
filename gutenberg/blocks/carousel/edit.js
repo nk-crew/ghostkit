@@ -123,7 +123,7 @@ export default function BlockEdit(props) {
 						label={__('Slides', 'ghostkit')}
 						value={slidesCount}
 						onChange={updateSlidesCount}
-						min={2}
+						min={1}
 						max={20}
 						allowCustomMax
 					/>
