@@ -169,25 +169,19 @@ class GhostKit_Assets_Detector {
 	 * @return string
 	 */
 	public static function get_block_content_string( array $block, string $block_content = '' ): string {
-		$parts = array();
-
-		if ( ! empty( $block['innerHTML'] ) && is_string( $block['innerHTML'] ) ) {
-			$parts[] = $block['innerHTML'];
-		}
+		$inner_html    = isset( $block['innerHTML'] ) && is_string( $block['innerHTML'] ) ? $block['innerHTML'] : '';
+		$inner_content = '';
 
 		if ( ! empty( $block['innerContent'] ) && is_array( $block['innerContent'] ) ) {
-			foreach ( $block['innerContent'] as $chunk ) {
-				if ( is_string( $chunk ) && '' !== $chunk ) {
-					$parts[] = $chunk;
-				}
-			}
+			$inner_content = implode( '', array_filter( $block['innerContent'], 'is_string' ) );
 		}
 
-		if ( '' !== $block_content ) {
-			$parts[] = $block_content;
+		// `parse_blocks()` gives both the same markup.
+		if ( $inner_content === $inner_html ) {
+			$inner_content = '';
 		}
 
-		return implode( '', $parts );
+		return $inner_html . $inner_content . $block_content;
 	}
 
 	/**
@@ -407,7 +401,7 @@ class GhostKit_Assets_Detector {
 	 * @return bool
 	 */
 	private static function content_has_class_prefix( string $content, string $prefix ): bool {
-		if ( '' === $prefix ) {
+		if ( '' === $prefix || false === strpos( $content, $prefix ) ) {
 			return false;
 		}
 

@@ -72,7 +72,7 @@ class GhostKit_Assets {
 		add_filter( 'block_editor_settings_all', array( $this, 'reuse_post_editor_catalogs' ), 10, 2 );
 		add_filter( 'render_block', array( $this, 'render_block_enqueue_assets' ), 9, 2 );
 		add_action( 'plugins_loaded', array( $this, 'enqueue_scripts_action' ), 11 );
-		add_action( 'ghostkit_parse_blocks', array( $this, 'maybe_enqueue_blocks_assets' ), 11, 2 );
+		add_action( 'ghostkit_parse_blocks', array( $this, 'maybe_enqueue_blocks_assets' ), 11, 4 );
 		add_action( 'wp_enqueue_scripts', array( $this, 'add_custom_assets' ), 100 );
 
 		add_action( 'autoptimize_filter_css_exclude', 'GhostKit_Assets::autoptimize_filter_css_exclude' );
@@ -424,9 +424,10 @@ JS;
 	 *
 	 * @param array  $blocks - blocks array.
 	 * @param string $location - blocks location [content,widget].
+	 * @param bool   $detect_assets - detect scripts and styles of the blocks and their inner blocks.
 	 */
-	public static function enqueue( $blocks = array(), $location = 'content' ) {
-		if ( ! empty( $blocks ) && is_array( $blocks ) ) {
+	public static function enqueue( $blocks = array(), $location = 'content', $detect_assets = true ) {
+		if ( $detect_assets && ! empty( $blocks ) && is_array( $blocks ) ) {
 			$detected_assets = GhostKit_Assets_Detector::detect_from_blocks( $blocks, 'parse' );
 			GhostKit_Assets_Detector::store_detected_assets( $detected_assets );
 		}
@@ -893,13 +894,16 @@ JS;
 	 *
 	 * @param array $blocks - blocks array.
 	 * @param array $location - blocks location [content,widget].
+	 * @param bool  $is_reusable - is from reusable block.
+	 * @param bool  $is_inner_blocks - is from inner blocks.
 	 */
-	public function maybe_enqueue_blocks_assets( $blocks, $location ) {
+	public function maybe_enqueue_blocks_assets( $blocks, $location, $is_reusable = false, $is_inner_blocks = false ) {
 		if ( self::$already_added_custom_assets ) {
 			$location = 'widget';
 		}
 
-		self::enqueue( $blocks, $location );
+		// Assets of inner blocks are detected together with their parent.
+		self::enqueue( $blocks, $location, ! $is_inner_blocks );
 	}
 
 	/**

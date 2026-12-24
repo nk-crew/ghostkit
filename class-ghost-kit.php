@@ -138,6 +138,21 @@ if ( ! class_exists( 'GhostKit' ) ) :
 			$this->plugin_path = plugin_dir_path( __FILE__ );
 			$this->plugin_url  = plugin_dir_url( __FILE__ );
 
+			// Every page reads these, and WordPress queries each option that was never saved on its own.
+			wp_prime_option_caches(
+				array(
+					'ghostkit_breakpoints_css',
+					'ghostkit_custom_code',
+					'ghostkit_customizer_fields',
+					'ghostkit_disabled_blocks',
+					'ghostkit_google_maps_api_key',
+					'ghostkit_google_recaptcha_api_secret_key',
+					'ghostkit_google_recaptcha_api_site_key',
+					'ghostkit_settings',
+					'ghostkit_typography',
+				)
+			);
+
 			require_once $this->plugin_path . 'settings/index.php';
 			require_once $this->plugin_path . 'gutenberg/index.php';
 
