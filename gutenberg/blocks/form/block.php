@@ -42,6 +42,7 @@ class GhostKit_Form_Block {
 	 * GhostKit_Form_Block constructor.
 	 */
 	public function __construct() {
+		add_action( 'template_redirect', array( $this, 'send_nonce' ) );
 		add_action( 'template_redirect', array( $this, 'get_post_data' ) );
 		add_action( 'wp_footer', array( $this, 'reset_post_data' ) );
 
@@ -62,6 +63,18 @@ class GhostKit_Form_Block {
             $this->form_post_data = $_POST;
         }
         // phpcs:enable
+	}
+
+	/**
+	 * Give the form a nonce before it is sent, because a page from a cache can hold an expired one.
+	 * The form asks the address it is sent to, so both requests come from the same user.
+	 */
+	public function send_nonce() {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing
+		if ( isset( $_POST['ghostkit_form_nonce'] ) ) {
+			nocache_headers();
+			wp_send_json_success( wp_create_nonce( 'ghostkit_form' ) );
+		}
 	}
 
 	/**
