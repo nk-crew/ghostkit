@@ -161,6 +161,7 @@ if ( ! class_exists( 'GhostKit' ) ) :
 			require_once $this->plugin_path . 'classes/class-assets-detector.php';
 			require_once $this->plugin_path . 'classes/class-assets.php';
 			require_once $this->plugin_path . 'classes/class-reusable-widget.php';
+			require_once $this->plugin_path . 'classes/class-icon-placeholders.php';
 			require_once $this->plugin_path . 'classes/class-icons.php';
 			require_once $this->plugin_path . 'classes/class-shapes.php';
 			require_once $this->plugin_path . 'classes/class-typography.php';

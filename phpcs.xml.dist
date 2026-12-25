@@ -22,9 +22,10 @@
     <exclude-pattern>/tests/bootstrap.php</exclude-pattern>
     <exclude-pattern>*/node_modules/*</exclude-pattern>
     <exclude-pattern>*/build/*</exclude-pattern>
+    <exclude-pattern>*/dist-zip/*</exclude-pattern>
 
 	<!-- These files are too large to be scanned. -->
-    <exclude-pattern>/classes/class-icons\.php</exclude-pattern>
+    <exclude-pattern>/classes/icons/*</exclude-pattern>
 
 	<!-- Only check the PHP files. JS files are checked separately with JSCS and JSHint. -->
 	<arg name="extensions" value="php"/>
