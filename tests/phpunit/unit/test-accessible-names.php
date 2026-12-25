@@ -98,6 +98,31 @@ class GhostKitAccessibleNamesTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The link of an icon keeps its label, also when WordPress removed it from the markup
+	 * because the author of the post cannot save any HTML.
+	 */
+	public function test_icon_link_keeps_its_label() {
+		$block = '<!-- wp:ghostkit/icon %s --><div class="wp-block-ghostkit-icon ghostkit-icon">%s</div><!-- /wp:ghostkit/icon -->';
+		$link  = '<a href="#terms"%s class="ghostkit-icon-inner"><span class="fa fa-home"></span></a>';
+		$label = '="Terms &amp; &quot;Conditions&quot;"';
+		$old   = sprintf( $block, '{"url":"#terms","ariaLabel":"Terms \\u0026 \\u0022Conditions\\u0022"}', sprintf( $link, ' arialabel' . $label ) );
+		$new   = sprintf( $block, '{"url":"#terms"}', sprintf( $link, ' aria-label' . $label ) );
+
+		foreach ( array( $old, $new ) as $content ) {
+			$by_author = wp_unslash( wp_filter_post_kses( wp_slash( $content ) ) );
+
+			$this->assertStringNotContainsString( 'arialabel', $by_author );
+			$this->assertSame( 'Terms & "Conditions"', $this->get_label( $content, 'ghostkit-icon-inner' ) );
+			$this->assertSame( 'Terms & "Conditions"', $this->get_label( $by_author, 'ghostkit-icon-inner' ) );
+			$this->assertStringNotContainsString( 'arialabel', do_blocks( $content ) );
+		}
+
+		// The label stays in the comment when the link is removed, and the SVG can have a link of its own.
+		$svg = sprintf( $block, '{"ariaLabel":"Terms"}', '<div class="ghostkit-icon-inner"><svg><a href="#svg"><text>Open</text></a></svg></div>' );
+		$this->assertStringNotContainsString( 'aria-label', do_blocks( $svg ) );
+	}
+
+	/**
 	 * A progress bar is named after its caption, or gets a general name without one.
 	 */
 	public function test_progress_bar_is_named() {

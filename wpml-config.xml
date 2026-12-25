@@ -31,6 +31,8 @@
         </gutenberg-block>
         <gutenberg-block type="ghostkit/icon" translate="1">
             <xpath type="link">//a/@href</xpath>
+            <xpath>//a/@aria-label</xpath>
+            <!-- Pages saved by 4.0.3 and older have the label in this attribute. -->
             <xpath>//a/@arialabel</xpath>
             <key name="url" type="link" />
             <key name="ariaLabel" />
