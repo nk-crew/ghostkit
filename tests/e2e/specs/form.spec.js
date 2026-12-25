@@ -8,6 +8,71 @@ test.describe('form', () => {
 		await requestUtils.activatePlugin(pluginName);
 	});
 
+	test.describe('on a page from an old cache', () => {
+		let link;
+
+		test.beforeAll(async ({ requestUtils }) => {
+			({ link } = await requestUtils.createPost({
+				title: 'Form',
+				status: 'publish',
+				content:
+					'<!-- wp:ghostkit/form {"mailAllow":false} --><!-- wp:ghostkit/form-field-email {"slug":"field_email","label":"Email","required":true} /--><!-- wp:html --><button>Send</button><!-- /wp:html --><!-- /wp:ghostkit/form -->',
+			}));
+		});
+
+		async function fillCachedForm(page) {
+			await page.goto(link);
+			await page
+				.locator('input[name^="__gkt_form_"]')
+				.evaluate((field) => {
+					field.value = 'expired';
+				});
+			await page
+				.getByRole('textbox', { name: /^Email/ })
+				.fill('visitor@example.org');
+		}
+
+		for (const user of ['visitor', 'administrator']) {
+			test(`sends the form of the ${user}`, async ({ browser, page }) => {
+				const isVisitor = user === 'visitor';
+				const userPage = isVisitor
+					? await browser.newPage({ storageState: undefined })
+					: page;
+
+				await fillCachedForm(userPage);
+				await userPage.getByRole('button', { name: 'Send' }).click();
+				await expect(
+					userPage.locator('.ghostkit-alert-form-success')
+				).toBeVisible();
+				await expect(userPage.locator('#wpadminbar')).toHaveCount(
+					isVisitor ? 0 : 1
+				);
+				await userPage.close();
+			});
+		}
+
+		test('keeps the fields when the form cannot be sent', async ({
+			page,
+		}) => {
+			const email = page.getByRole('textbox', { name: /^Email/ });
+			const send = page.getByRole('button', { name: 'Send' });
+
+			await fillCachedForm(page);
+			await page.route('**/admin-ajax.php', (route) => route.abort());
+			await send.click();
+			await expect(page.getByRole('alert')).toHaveText(
+				'Could not send the form. Check your connection and try again.'
+			);
+			await expect(email).toHaveValue('visitor@example.org');
+
+			await page.unroute('**/admin-ajax.php');
+			await send.click();
+			await expect(
+				page.locator('.ghostkit-alert-form-success')
+			).toBeVisible();
+		});
+	});
+
 	test.describe('reCAPTCHA settings', () => {
 		let editorUser;
 

@@ -47,6 +47,9 @@ class GhostKit_Form_Block {
 
 		add_action( 'init', array( $this, 'init' ) );
 
+		add_action( 'wp_ajax_ghostkit_form_nonce', array( $this, 'send_nonce' ) );
+		add_action( 'wp_ajax_nopriv_ghostkit_form_nonce', array( $this, 'send_nonce' ) );
+
 		add_action( 'gkt_form_email_before_send', array( $this, 'mail_before_send' ) );
 		add_action( 'gkt_form_email_after_send', array( $this, 'mail_after_send' ) );
 
@@ -62,6 +65,13 @@ class GhostKit_Form_Block {
             $this->form_post_data = $_POST;
         }
         // phpcs:enable
+	}
+
+	/**
+	 * Give the form a nonce before it is sent, because a page from a cache can hold an expired one.
+	 */
+	public function send_nonce() {
+		wp_send_json_success( wp_create_nonce( 'ghostkit_form' ) );
 	}
 
 	/**
@@ -235,11 +245,12 @@ class GhostKit_Form_Block {
 
 		$wrapper_attributes = get_block_wrapper_attributes(
 			array(
-				'method' => 'POST',
-				'name'   => 'ghostkit-form',
-				'action' => esc_url( $url ),
-				'class'  => $class,
-				'id'     => $form_id,
+				'method'         => 'POST',
+				'name'           => 'ghostkit-form',
+				'action'         => esc_url( $url ),
+				'class'          => $class,
+				'id'             => $form_id,
+				'data-nonce-url' => esc_url( admin_url( 'admin-ajax.php' ) ),
 			)
 		);
 

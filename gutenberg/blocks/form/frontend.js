@@ -115,6 +115,98 @@ events.on(document, 'init.blocks.gkt', () => {
 		});
 });
 
+/**
+ * Replace the nonce of the page, which expires when a cache keeps the page.
+ *
+ * @param {HTMLFormElement} $form Form.
+ */
+async function refreshNonce($form) {
+	const { nonceUrl } = $form.dataset;
+
+	// A page cached before this attribute was added.
+	if (!nonceUrl) {
+		return;
+	}
+
+	const response = await fetch(nonceUrl, {
+		method: 'POST',
+		// The admin can have another host than the page, and a nonce belongs to the user.
+		credentials: 'include',
+		body: new URLSearchParams({ action: 'ghostkit_form_nonce' }),
+		signal: AbortSignal.timeout?.(15000),
+	});
+	const { success, data } = await response.json();
+
+	if (!success) {
+		throw new Error('No nonce.');
+	}
+
+	const formId = $form.querySelector('[name="ghostkit_form_id"]').value;
+
+	$form.querySelector(`[name="__${formId}"]`).value = data;
+}
+
+function getRecaptchaToken() {
+	return new Promise((resolve, reject) => {
+		// Ensure Recaptcha is loaded.
+		grecaptcha.ready(() => {
+			grecaptcha
+				.execute(googleReCaptchaAPISiteKey, { action: 'ghostkit' })
+				.then(resolve, reject);
+		});
+	});
+}
+
+function showSendError($form) {
+	const $alert = document.createElement('div');
+	const $content = document.createElement('div');
+	const $text = document.createElement('p');
+
+	$alert.className =
+		'ghostkit-alert ghostkit-alert-form ghostkit-alert-form-error';
+	$alert.setAttribute('role', 'alert');
+	$content.className = 'ghostkit-alert-content';
+	$text.textContent = __(
+		'Could not send the form. Check your connection and try again.',
+		'ghostkit'
+	);
+
+	$content.append($text);
+	$alert.append($content);
+	$form.append($alert);
+}
+
+async function sendForm($form) {
+	$form.classList.add('ghostkit-form-processing');
+	$form.querySelector('.ghostkit-alert-form-error')?.remove();
+
+	try {
+		await refreshNonce($form);
+
+		const $recaptchaTokenField = $form.querySelector(
+			'[name="ghostkit_form_google_recaptcha"]'
+		);
+
+		/// Google reCaptcha.
+		if ($recaptchaTokenField && typeof grecaptcha !== 'undefined') {
+			$recaptchaTokenField.value = await getRecaptchaToken();
+		}
+	} catch {
+		showSendError($form);
+		$form.classList.remove('ghostkit-form-processing');
+		return;
+	}
+
+	$form.classList.add('ghostkit-form-processed');
+
+	$form.submit();
+
+	$form.classList.remove(
+		'ghostkit-form-processing',
+		'ghostkit-form-processed'
+	);
+}
+
 // Add event listeners.
 events.on(document, 'submit', '.ghostkit-form', (e) => {
 	const $form = e.delegateTarget;
@@ -131,46 +223,18 @@ events.on(document, 'submit', '.ghostkit-form', (e) => {
 		return;
 	}
 
-	/// Google reCaptcha.
-	if (typeof grecaptcha !== 'undefined') {
-		if ($form.classList.contains('ghostkit-form-processed')) {
-			return;
-		}
+	// Another script sends the form itself.
+	if (
+		e.defaultPrevented ||
+		$form.classList.contains('ghostkit-form-processed')
+	) {
+		return;
+	}
 
-		const $recaptchaTokenField = $form.querySelector(
-			'[name="ghostkit_form_google_recaptcha"]'
-		);
+	e.preventDefault();
 
-		if (!$recaptchaTokenField) {
-			return;
-		}
-
-		e.preventDefault();
-
-		if ($form.classList.contains('ghostkit-form-processing')) {
-			return;
-		}
-
-		$form.classList.add('ghostkit-form-processing');
-
-		// Ensure Recaptcha is loaded.
-		grecaptcha.ready(() => {
-			grecaptcha
-				.execute(googleReCaptchaAPISiteKey, { action: 'ghostkit' })
-				.then((token) => {
-					$recaptchaTokenField.value = token;
-
-					$form.classList.add('ghostkit-form-processed');
-
-					// After the token is fetched, submit the form.
-					$form.submit();
-
-					$form.classList.remove(
-						'ghostkit-form-processing',
-						'ghostkit-form-processed'
-					);
-				});
-		});
+	if (!$form.classList.contains('ghostkit-form-processing')) {
+		sendForm($form);
 	}
 });
 
