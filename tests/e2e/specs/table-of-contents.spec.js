@@ -27,6 +27,7 @@ test.describe('table of contents', () => {
 		await Promise.all([
 			requestUtils.deleteAllPosts(),
 			requestUtils.deleteAllPages(),
+			requestUtils.deleteAllBlocks(),
 		]);
 	});
 
@@ -72,6 +73,44 @@ test.describe('table of contents', () => {
 		).toBeVisible();
 
 		await expect(apiErrors).toEqual([]);
+	});
+
+	test('should list headings of synced patterns in editor', async ({
+		admin,
+		editor,
+		requestUtils,
+	}) => {
+		const heading = (text, attributes = '') =>
+			`<!-- wp:heading ${attributes} -->
+<h2 class="wp-block-heading" id="${text.toLowerCase()}">${text}</h2>
+<!-- /wp:heading -->`;
+		const pattern = await requestUtils.createBlock({
+			title: 'Pattern with headings',
+			status: 'publish',
+			content:
+				heading('Shared') +
+				heading(
+					'Default',
+					'{"metadata":{"name":"Title","bindings":{"__default":{"source":"core/pattern-overrides"}}}}'
+				),
+		});
+		const post = await requestUtils.createPost({
+			title: 'TOC with a synced pattern',
+			status: 'draft',
+			content: `<!-- wp:ghostkit/table-of-contents /-->
+${heading('First')}
+<!-- wp:block {"ref":${pattern.id},"content":{"Title":{"content":"Own"}}} /-->
+${heading('Last')}`,
+		});
+
+		await admin.editPost(post.id);
+
+		await expect(editor.canvas.locator('.ghostkit-toc-list a')).toHaveText([
+			'First',
+			'Shared',
+			'Own',
+			'Last',
+		]);
 	});
 
 	test('should return toc html for valid headings', async ({ request }) => {

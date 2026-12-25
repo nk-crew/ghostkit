@@ -40,29 +40,80 @@ function cleanBlockCustomStyles(styles) {
 	return newStyles;
 }
 
-/**
- * Get recursive all blocks in list.
- *
- * @param {boolean} blocks - block list
- *
- * @return {Array} block list
- */
-function getAllBlocks(blocks = false) {
-	let result = [];
+// Blocks that show content stored elsewhere, so that every copy of one shows
+// the same stored blocks under client ids of its own.
+const SHARED_CONTENT_BLOCKS = ['core/block', 'core/template-part'];
 
-	if (!blocks) {
-		return result;
+// Client ids of the blocks that already checked their ID.
+const mountedBlocks = new Set();
+
+/**
+ * The synced pattern or template part a block is stored in.
+ *
+ * @param {Object} blockEditor - selectors of the block editor store.
+ * @param {string} clientId - block client id.
+ *
+ * @return {Object|null} stored content key, the block that shows it and its name.
+ */
+function getSharedContent(blockEditor, clientId) {
+	const [copy] = blockEditor.getBlockParentsByBlockName(
+		clientId,
+		SHARED_CONTENT_BLOCKS,
+		true
+	);
+
+	if (!copy) {
+		return null;
 	}
 
-	blocks.forEach((data) => {
-		result.push(data);
+	// The theme of a template part is left out: it is optional, and WordPress
+	// shows only the parts of the active theme.
+	const { ref, slug } = blockEditor.getBlockAttributes(copy);
 
-		if (data.innerBlocks && data.innerBlocks.length) {
-			result = [...result, ...getAllBlocks(data.innerBlocks)];
+	return {
+		key: ref || slug,
+		copy,
+		name: blockEditor.getBlockName(copy),
+	};
+}
+
+/**
+ * Check if the ID belongs to another block. The same block in another copy of
+ * a synced pattern or a template part is not another one, it shares the ID.
+ *
+ * Of two blocks that appear together, the second one is the duplicate.
+ *
+ * @param {Object} blockEditor - selectors of the block editor store.
+ * @param {string} clientId - block client id.
+ * @param {string} id - Ghost Kit ID of the block.
+ *
+ * @return {boolean} is duplicate.
+ */
+function isDuplicateID(blockEditor, clientId, id) {
+	const shared = getSharedContent(blockEditor, clientId);
+
+	const ids = blockEditor.getClientIdsWithDescendants();
+	const index = ids.indexOf(clientId);
+
+	return ids.some((otherId, otherIndex) => {
+		if (
+			otherId === clientId ||
+			(otherIndex > index && !mountedBlocks.has(otherId)) ||
+			blockEditor.getBlockAttributes(otherId)?.ghostkit?.id !== id
+		) {
+			return false;
 		}
-	});
 
-	return result;
+		const other = getSharedContent(blockEditor, otherId);
+
+		if (shared && shared.key === other?.key) {
+			return shared.copy === other.copy;
+		}
+
+		// The editor saves no change made inside a synced pattern on a page,
+		// so a new ID there would only differ from the published one.
+		return shared?.name !== 'core/block';
+	});
 }
 
 /**
@@ -82,73 +133,26 @@ function CustomStylesComponent(props) {
 		'customSelector',
 	]);
 
-	const { allBlocks, blockSettings } = useSelect(
-		(select) => {
-			const { getBlocks } = select('core/block-editor');
-
-			return {
-				allBlocks: getBlocks(),
-				blockSettings: getBlockType(name),
-			};
-		},
-		[name]
-	);
+	const blockEditor = useSelect('core/block-editor', []);
+	const blockSettings = getBlockType(name);
 
 	const getGhostKitID = useCallback(
 		(checkDuplicates) => {
-			let id = ghostkit?.id;
+			const id = ghostkit?.id;
 
-			// create block ID.
-			if (!id || checkDuplicates) {
-				const usedIds = {};
-
-				// prevent unique ID duplication after block duplicated.
-				if (checkDuplicates) {
-					const blocks = getAllBlocks(allBlocks);
-					blocks.forEach((data) => {
-						if (data.clientId && data?.attributes?.ghostkit?.id) {
-							usedIds[data.attributes.ghostkit.id] =
-								data.clientId;
-
-							if (
-								data.clientId !== clientId &&
-								data.attributes.ghostkit.id === id
-							) {
-								id = '';
-							}
-						}
-					});
-				}
-
-				// prepare new block id.
-				if (clientId && !id) {
-					let newID = id || '';
-
-					// check if id already exist.
-					let tryCount = 10;
-					while (
-						!newID ||
-						(typeof usedIds[newID] !== 'undefined' &&
-							usedIds[newID] !== clientId &&
-							tryCount > 0)
-					) {
-						newID = shorthash.unique(clientId);
-						tryCount -= 1;
-					}
-
-					if (newID && typeof usedIds[newID] === 'undefined') {
-						usedIds[newID] = clientId;
-					}
-
-					if (newID !== id) {
-						id = newID;
-					}
-				}
+			// prevent unique ID duplication after block duplicated.
+			if (
+				clientId &&
+				(!id ||
+					(checkDuplicates &&
+						isDuplicateID(blockEditor, clientId, id)))
+			) {
+				return shorthash.unique(clientId);
 			}
 
 			return id || false;
 		},
-		[ghostkit, allBlocks, clientId]
+		[ghostkit, blockEditor, clientId]
 	);
 
 	const onUpdate = useCallback(
@@ -307,6 +311,12 @@ function CustomStylesComponent(props) {
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [attributes]);
+
+	useEffect(() => {
+		mountedBlocks.add(clientId);
+
+		return () => mountedBlocks.delete(clientId);
+	}, [clientId]);
 
 	let styles = '';
 
