@@ -358,4 +358,28 @@ class GhostKitFormTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'Something went wrong while trying to send the form.', $html );
 		$this->assertStringNotContainsString( 'another plugin', $html );
 	}
+
+	/**
+	 * Two forms with the same fields have different field ids, and each label points to its field.
+	 */
+	public function test_field_ids_are_unique() {
+		$form = '<!-- wp:ghostkit/form -->' . self::FIELDS . '<!-- /wp:ghostkit/form -->';
+		$html = do_blocks( $form . $form );
+
+		preg_match_all( '/<label[^>]* for="([^"]+)"/', $html, $labels );
+		preg_match_all( '/<input[^>]* id="(gkt_form_[^"]+)"/', $html, $ids );
+
+		$this->assertCount( 4, array_unique( $ids[1] ) );
+		$this->assertSame( $labels[1], $ids[1] );
+	}
+
+	/**
+	 * Other blocks inside a form keep their ids, so links to them work.
+	 */
+	public function test_other_blocks_in_a_form_keep_ids() {
+		$content = '<h2 id="terms" data-post-id="5">Terms</h2><p><a href="#terms">Terms</a></p>';
+		$html    = do_blocks( '<!-- wp:ghostkit/form --><!-- wp:html -->' . $content . '<!-- /wp:html -->' . self::FIELDS . '<!-- /wp:ghostkit/form -->' );
+
+		$this->assertStringContainsString( $content, $html );
+	}
 }
