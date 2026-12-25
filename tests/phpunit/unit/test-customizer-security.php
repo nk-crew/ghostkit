@@ -589,4 +589,30 @@ class GhostKitCustomizerSecurityTest extends WP_UnitTestCase {
 
 		$this->assertFalse( $result );
 	}
+
+	/**
+	 * A post changes theme options, and never the options of Ghost Kit, widgets, menus or the active theme.
+	 */
+	public function test_only_theme_options_can_be_changed() {
+		$ids = array( 'ghostkit_custom_code', 'widget_text', 'sidebars_widgets[footer]', 'nav_menus_created_posts', 'active_theme', 'blogname' );
+
+		$fields  = array();
+		$options = array();
+		foreach ( $ids as $id ) {
+			$fields[]  = array(
+				'id'   => $id,
+				'type' => 'option',
+			);
+			$options[] = array(
+				'id'    => $id,
+				'type'  => 'option',
+				'value' => 'New value',
+			);
+		}
+		update_option( 'ghostkit_customizer_fields', $fields );
+
+		foreach ( array( 'filter_valid_custom_options', 'filter_security_custom_options' ) as $method ) {
+			$this->assertSame( array( 'blogname' ), array_column( $this->customizer->$method( $options ), 'id' ), $method );
+		}
+	}
 }

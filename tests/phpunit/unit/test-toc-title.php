@@ -63,4 +63,29 @@ class GhostKitTocTitleTest extends WP_UnitTestCase {
 
 		$this->assertMatchesRegularExpression( '#<h5 class="ghostkit-toc-title">\s*Sommaire\s*</h5>#', $html );
 	}
+
+	/**
+	 * The list has the headings of the chosen levels, nested by level. By default these are h2 to h4.
+	 */
+	public function test_headings_of_the_chosen_levels() {
+		$headings = '';
+		foreach ( array( 2, 3, 4, 5, 2 ) as $i => $level ) {
+			$headings .= '<!-- wp:heading {"level":' . $level . '} --><h' . $level . ' class="wp-block-heading" id="h-' . $i . '">H ' . $i . '</h' . $level . '><!-- /wp:heading -->';
+		}
+
+		$cases = array(
+			'' => '<li><a href="#h-0">H 0</a><ul><li><a href="#h-1">H 1</a><ul><li><a href="#h-2">H 2</a></li></ul></li></ul></li><li><a href="#h-4">H 4</a></li>',
+			'{"allowedHeaders":[2,5]} ' => '<li><a href="#h-0">H 0</a><ul><li><a href="#h-3">H 3</a></li></ul></li><li><a href="#h-4">H 4</a></li>',
+		);
+
+		foreach ( $cases as $attributes => $list ) {
+			$post_id = self::factory()->post->create( array( 'post_content' => '<!-- wp:ghostkit/table-of-contents ' . $attributes . '/-->' . $headings ) );
+			$this->go_to( get_permalink( $post_id ) );
+			the_post();
+
+			$html = apply_filters( 'the_content', get_the_content() );
+
+			$this->assertStringContainsString( '<ol class="is-style-styled">' . $list . '</ol>', $html );
+		}
+	}
 }

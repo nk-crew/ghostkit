@@ -105,4 +105,20 @@ class GhostKitTypographyFontsTest extends WP_UnitTestCase {
 			set_current_screen( 'front' );
 		}
 	}
+
+	/**
+	 * Every saved typography setting reaches the page and the editor.
+	 */
+	public function test_saved_settings_become_css() {
+		update_option(
+			'ghostkit_typography',
+			array( 'ghostkit_typography' => '{"body":{"fontSize":"18px","fontWeight":"700i","lineHeight":"1.4","letterSpacing":"0.1em"},"h2":{"lineHeight":"1.2"}}' )
+		);
+
+		$styles = GhostKit_Typography::generate_typography_styles();
+		$body   = '{font-size: 18px;font-style: italic;font-weight: 700;line-height: 1.4;letter-spacing: 0.1em;}';
+
+		$this->assertSame( 'body' . $body . 'h2, h2.wp-block-heading{line-height: 1.2;}', $styles['front'] );
+		$this->assertSame( '.editor-styles-wrapper, .editor-styles-wrapper p' . $body . '.editor-styles-wrapper h2{line-height: 1.2;}', $styles['editor'] );
+	}
 }
