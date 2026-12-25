@@ -35,7 +35,7 @@ class GhostKit_Deprecated_Scroll_Reveal {
 		$data = explode( ';', $data );
 
 		$effect   = $data[0];
-		$distance = 0;
+		$distance = 50;
 		$scale    = 1;
 		$origin   = explode( '-', $effect );
 
@@ -86,6 +86,8 @@ class GhostKit_Deprecated_Scroll_Reveal {
 				}
 			}
 		}
+
+		$config['distance'] = (float) $config['distance'];
 
 		if ( $config['distance'] && $origin ) {
 			switch ( $origin ) {
@@ -151,12 +153,19 @@ class GhostKit_Deprecated_Scroll_Reveal {
 										'type'     => 'easing',
 										'duration' => $new_data['duration'],
 										'delay'    => $new_data['delay'],
+										'easing'   => array( 0.5, 0, 0, 1 ),
 									),
 								),
 							)
 						);
 
-						$processor->set_attribute( 'data-gkt-effects', esc_attr( $effects_data_string ) );
+						// WP 6.9+ escapes the value itself.
+						if ( version_compare( get_bloginfo( 'version' ), '6.9', '<' ) ) {
+							$effects_data_string = esc_attr( $effects_data_string );
+						}
+
+						$processor->set_attribute( 'data-gkt-effects', $effects_data_string );
+						$processor->add_class( 'ghostkit-effects-reveal' );
 					}
 				}
 
