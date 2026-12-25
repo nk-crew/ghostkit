@@ -98,6 +98,25 @@ class GhostKitAccessibleNamesTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The link of an icon keeps its label, also when WordPress removed it from the markup
+	 * because the author of the post cannot save any HTML.
+	 */
+	public function test_icon_link_keeps_its_label() {
+		$icon = '<!-- wp:ghostkit/icon {"url":"#more","ariaLabel":"Read \\u0022more\\u0022"} --><div class="wp-block-ghostkit-icon ghostkit-icon"><a href="#more"%s class="ghostkit-icon-inner"><span class="fa fa-home"></span></a></div><!-- /wp:ghostkit/icon -->';
+
+		foreach ( array( 'aria-label', 'arialabel' ) as $name ) {
+			$content = sprintf( $icon, ' ' . $name . '="Read &quot;more&quot;"' );
+
+			$this->assertSame( 'Read "more"', $this->get_label( $content, 'ghostkit-icon-inner' ), $name );
+			$this->assertSame( 'Read "more"', $this->get_label( wp_kses_post( $content ), 'ghostkit-icon-inner' ), $name . ' saved by an author' );
+			$this->assertStringNotContainsString( 'arialabel', do_blocks( $content ), $name );
+		}
+
+		$plain = '<!-- wp:ghostkit/icon {"ariaLabel":"Read more"} --><div class="wp-block-ghostkit-icon ghostkit-icon"><div class="ghostkit-icon-inner"><span class="fa fa-home"></span></div></div><!-- /wp:ghostkit/icon -->';
+		$this->assertStringNotContainsString( 'aria-label', do_blocks( $plain ) );
+	}
+
+	/**
 	 * A progress bar is named after its caption, or gets a general name without one.
 	 */
 	public function test_progress_bar_is_named() {

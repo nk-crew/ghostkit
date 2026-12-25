@@ -14,7 +14,7 @@ import { applyFilters } from '@wordpress/hooks';
  * @param props
  */
 export default function BlockSave(props) {
-	const { attributes } = props;
+	const { attributes, labelAttribute } = props;
 	const { flipV, flipH } = attributes;
 
 	let className = classnames('ghostkit-icon', {
@@ -31,12 +31,12 @@ export default function BlockSave(props) {
 
 	return (
 		<div {...blockProps}>
-			<Icon attributes={props.attributes} />
+			<Icon attributes={attributes} labelAttribute={labelAttribute} />
 		</div>
 	);
 }
 
-function Icon({ attributes }) {
+function Icon({ attributes, labelAttribute = 'aria-label' }) {
 	const { icon, url, target, ariaLabel, rel } = attributes;
 
 	const tag = url ? 'a' : 'div';
@@ -46,7 +46,7 @@ function Icon({ attributes }) {
 		attrs.href = url;
 		attrs.target = target || null;
 		attrs.rel = rel || null;
-		attrs.ariaLabel = ariaLabel || null;
+		attrs[labelAttribute] = ariaLabel || null;
 	}
 
 	return (

@@ -52,7 +52,8 @@ test.describe('saved blocks', () => {
 		// Pro adds its own blocks.
 		if (!process.env.CORE) {
 			expect(names).toEqual(expect.arrayContaining(registered));
-			expect(saved).toBe(SAVED);
+			// The label of the icon link moved to `aria-label` after 4.0.3.
+			expect(saved).toBe(SAVED.replace(' arialabel=', ' aria-label='));
 		}
 	});
 });

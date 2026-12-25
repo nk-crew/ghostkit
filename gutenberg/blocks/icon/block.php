@@ -34,8 +34,9 @@ class GhostKit_Icon_Block {
 
 	/**
 	 * Register gutenberg block output.
-	 * Fixes the problem when we add `aria-label` to the link,
-	 * but Gutenberg renders it as `arialabel` for some reason.
+	 *
+	 * Up to 4.0.3 the label of the link was saved as `arialabel`, and WordPress removed it
+	 * from posts of users without `unfiltered_html`. Print the label of these posts too.
 	 *
 	 * @param array  $attributes - block attributes.
 	 * @param string $content - block render.
@@ -44,18 +45,21 @@ class GhostKit_Icon_Block {
 	 */
 	public function block_render( $attributes, $content ) {
 		$processor = new WP_HTML_Tag_Processor( $content );
-		$processor->next_tag( 'a' );
 
-		$aria_label = $processor->get_attribute( 'arialabel' );
-
-		if ( null !== $aria_label ) {
-			$processor->set_attribute( 'aria-label', $aria_label );
-			$processor->remove_attribute( 'arialabel' );
-
-			return $processor->get_updated_html();
+		if ( ! $processor->next_tag( 'a' ) || null !== $processor->get_attribute( 'aria-label' ) ) {
+			return $content;
 		}
 
-		return $content;
+		$aria_label = $processor->get_attribute( 'arialabel' ) ?? $attributes['ariaLabel'] ?? '';
+
+		if ( '' === $aria_label ) {
+			return $content;
+		}
+
+		$processor->set_attribute( 'aria-label', $aria_label );
+		$processor->remove_attribute( 'arialabel' );
+
+		return $processor->get_updated_html();
 	}
 }
 new GhostKit_Icon_Block();
