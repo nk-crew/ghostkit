@@ -286,8 +286,16 @@ class GhostKit_Form_Block {
 					$errors[] = esc_html__( 'Google reCaptcha form verification failed.', 'ghostkit' );
 				}
 
+				$fields = $this->get_fields( $block_content, $form_id, $attributes );
+
+				if ( ! $this->verify_required_fields( $fields ) ) {
+					$errors[] = esc_html__( 'Please fill in all required fields.', 'ghostkit' );
+				}
+
 				if ( ! count( $errors ) ) {
 					$success = true;
+
+					$this->form_post_data = $this->keep_form_fields( $fields );
 
 					if ( $attributes['mailAllow'] ) {
 						do_action( 'gkt_form_email_before_send', $form_id, $attributes );
@@ -369,6 +377,104 @@ class GhostKit_Form_Block {
 		}
 
 		return $block_content;
+	}
+
+	/**
+	 * Get fields of the rendered form. Their names look like `slug[value]`.
+	 *
+	 * @param string $block_content - rendered form.
+	 * @param string $form_id - form ID.
+	 * @param array  $attributes - form block attributes.
+	 *
+	 * @return array
+	 */
+	private function get_fields( $block_content, $form_id, $attributes ) {
+		$fields = array();
+
+		// WordPress replaces shortcodes after blocks, so their fields are not in the form yet.
+		$processor = new WP_HTML_Tag_Processor( do_shortcode( $block_content ) );
+
+		while ( $processor->next_tag() ) {
+			$name = $processor->get_attribute( 'name' );
+
+			if ( ! is_string( $name ) || ! in_array( $processor->get_tag(), array( 'INPUT', 'SELECT', 'TEXTAREA' ), true ) ) {
+				continue;
+			}
+
+			// PHP changes some characters of a name in $_POST, and `parse_str` does the same.
+			parse_str( rawurlencode( $name ) . '=', $parsed );
+
+			$slug = array_key_first( $parsed );
+
+			if ( null === $slug || ! is_array( $parsed[ $slug ] ) ) {
+				continue;
+			}
+
+			$fields[ $slug ] = $fields[ $slug ] ?? array(
+				'label'    => '',
+				'required' => false,
+			);
+
+			$key = array_key_first( $parsed[ $slug ] );
+
+			if ( 'label' === $key ) {
+				$fields[ $slug ]['label'] = (string) $processor->get_attribute( 'value' );
+			} elseif ( 'value' === $key ) {
+				// When two fields share a name, PHP keeps the value of the last one.
+				$fields[ $slug ]['required'] = null !== $processor->get_attribute( 'required' ) && 'hidden' !== $processor->get_attribute( 'type' );
+			}
+		}
+
+		/**
+		 * Filters the fields a form accepts. Add the fields your code prints in the browser,
+		 * and change `required` for the fields it shows or hides there.
+		 *
+		 * @param array  $fields     Fields by slug, each with a `label` and a `required` flag.
+		 * @param string $form_id    Form ID.
+		 * @param array  $attributes Form block attributes.
+		 */
+		return (array) apply_filters( 'gkt_form_fields', $fields, $form_id, $attributes );
+	}
+
+	/**
+	 * Check that every required field has a value.
+	 *
+	 * @param array $fields - form fields.
+	 *
+	 * @return bool
+	 */
+	private function verify_required_fields( $fields ) {
+		foreach ( $fields as $slug => $field ) {
+			$value = $this->form_post_data[ $slug ]['value'] ?? '';
+
+			if ( ! empty( $field['required'] ) && ( '' === $value || array() === $value ) ) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * Get the sent values of the form fields, with the labels of the form.
+	 *
+	 * @param array $fields - form fields.
+	 *
+	 * @return array
+	 */
+	private function keep_form_fields( $fields ) {
+		$result = array();
+
+		foreach ( array_intersect_key( $this->form_post_data, $fields ) as $slug => $data ) {
+			if ( is_array( $data ) && ! empty( $fields[ $slug ]['label'] ) ) {
+				// Sent data is slashed.
+				$data['label'] = wp_slash( $fields[ $slug ]['label'] );
+			}
+
+			$result[ $slug ] = $data;
+		}
+
+		return $result;
 	}
 
 	/**
