@@ -105,6 +105,14 @@ class GhostKitRestPermissionsTest extends WP_UnitTestCase {
 		$registered = rest_get_server()->get_routes( 'ghostkit/v1' );
 		unset( $registered['/ghostkit/v1'] );
 
+		// Pro runs these tests too, and has its own for the routes it adds.
+		$registered = array_filter(
+			$registered,
+			static function ( $handlers ) {
+				return ! is_a( $handlers[0]['callback'][0], 'GhostKit_Rest_Pro' );
+			}
+		);
+
 		$this->assertEqualsCanonicalizing(
 			array_map(
 				static function ( $route ) {
