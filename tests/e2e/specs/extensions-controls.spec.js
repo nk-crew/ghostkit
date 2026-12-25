@@ -32,6 +32,30 @@ async function showTool(page, panel, tool) {
 	await page.keyboard.press('Escape');
 }
 
+/**
+ * Get the effects of the block from the HTML of the page. The script takes the attribute away when it starts them.
+ *
+ * @param {Object} page     Page.
+ * @param {Object} response Response with the HTML.
+ *
+ * @return {Object} Effects.
+ */
+async function getEffects(page, response) {
+	return page.evaluate(
+		(html) => {
+			const { body } = new window.DOMParser().parseFromString(
+				html,
+				'text/html'
+			);
+
+			return JSON.parse(
+				body.querySelector('[data-gkt-effects]').dataset.gktEffects
+			);
+		},
+		await response.text()
+	);
+}
+
 for (const block of BLOCKS) {
 	test.describe(`extensions of ${block.name}`, () => {
 		test.beforeEach(async ({ admin, editor, page }) => {
@@ -73,10 +97,10 @@ for (const block of BLOCKS) {
 			const response = await page.goto(`/?p=${id}`);
 			const element = page.locator('[class*="ghostkit-custom-"]');
 
-			// The script takes this attribute away when it starts the effect.
-			expect(await response.text()).toMatch(
-				/<\w+[^>]* data-gkt-effects="[^"]*reveal/
-			);
+			expect(await getEffects(page, response)).toMatchObject({
+				// Pro has its own version of the effect.
+				[process.env.CORE ? 'revealPro' : 'reveal']: { opacity: 0 },
+			});
 			expect(
 				await element.evaluate((node) => {
 					const style = window.getComputedStyle(node);
@@ -101,11 +125,22 @@ for (const block of BLOCKS) {
 		test('Pro settings show a notice only without Pro', async ({
 			page,
 		}) => {
-			const count = process.env.CORE ? 0 : 1;
+			const expectNote = async (text) => {
+				const note = page.getByText(text);
+
+				if (process.env.CORE) {
+					await expect(note).toHaveCount(0);
+					return;
+				}
+				await expect(note).toBeVisible();
+				await expect(
+					note.getByRole('link', { name: 'Read More' })
+				).toBeVisible();
+			};
 
 			for (const [panel, tool, text] of PRO_NOTES) {
 				await showTool(page, panel, tool);
-				await expect(page.getByText(text)).toHaveCount(count);
+				await expectNote(text);
 			}
 
 			await page
@@ -115,9 +150,7 @@ for (const block of BLOCKS) {
 			await expect(
 				page.getByLabel('Additional CSS class(es)')
 			).toBeVisible();
-			await expect(
-				page.getByText('Adding custom attributes to block')
-			).toHaveCount(count);
+			await expectNote('Adding custom attributes to block');
 		});
 	});
 }
