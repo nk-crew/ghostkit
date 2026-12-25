@@ -22,6 +22,11 @@
 		}
 	}
 
+	// Swiper sets the slide width and does not count the padding in.
+	&-slide {
+		box-sizing: border-box;
+	}
+
 	// Fade edges.
 	&-fade-edges {
 		mask-image: linear-gradient(to right, rgba(0, 0, 0, 0%) 0%, #000 var(--gkt-carousel--fade-edges__size), #000 calc(100% - var(--gkt-carousel--fade-edges__size)), rgba(0, 0, 0, 0%) 100%);

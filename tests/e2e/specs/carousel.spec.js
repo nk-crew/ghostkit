@@ -92,3 +92,46 @@ test('short carousel keeps its loop, columns and nested state', async ({
 		});
 	}
 });
+
+test('slides with padding fill the carousel and nothing else', async ({
+	page,
+	requestUtils,
+}) => {
+	await requestUtils.activatePlugin(
+		process.env.CORE ? 'ghost-kit-pro' : 'ghost-kit'
+	);
+	const slide = `<!-- wp:ghostkit/carousel-slide {"ghostkit":{"id":"padded","styles":{"padding-left":"60px","padding-right":"60px"}}} -->
+<div class="ghostkit-carousel-slide ghostkit-custom-padded"><!-- wp:paragraph --><p>Slide</p><!-- /wp:paragraph --></div>
+<!-- /wp:ghostkit/carousel-slide -->`;
+	const post = await requestUtils.createPost({
+		title: 'Carousel with padding',
+		content: `<!-- wp:ghostkit/carousel {"slidesPerView":1,"loop":false,"autoplay":0,"centeredSlides":false} -->
+<div class="ghostkit-carousel" data-effect="slide" data-speed="0" data-autoplay="0" data-slides-per-view="1" data-centered-slides="false" data-loop="false" data-free-scroll="false" data-show-arrows="true" data-show-bullets="true" data-dynamic-bullets="true" data-gap="15"><div class="ghostkit-carousel-items">${slide.repeat(3)}</div><div class="ghostkit-carousel-arrow-prev-icon"></div><div class="ghostkit-carousel-arrow-next-icon"></div></div>
+<!-- /wp:ghostkit/carousel -->`,
+		status: 'publish',
+	});
+	try {
+		await page.goto(post.link);
+		const root = page.locator('.ghostkit-carousel');
+		await expect
+			.poll(() => root.evaluate((el) => Boolean(el.swiper?.initialized)))
+			.toBe(true);
+		await root.locator(':scope > .ghostkit-carousel-arrow-next').click();
+
+		const active = root.locator('.swiper-slide-active');
+		await expect(active).toHaveCSS('padding-left', '60px');
+		await expect
+			.poll(async () => {
+				const slideBox = await active.boundingBox();
+				const rootBox = await root.boundingBox();
+				return [slideBox.x - rootBox.x, slideBox.width - rootBox.width];
+			})
+			.toEqual([0, 0]);
+	} finally {
+		await requestUtils.rest({
+			path: `/wp/v2/posts/${post.id}`,
+			method: 'DELETE',
+			params: { force: true },
+		});
+	}
+});
