@@ -66,10 +66,12 @@ function getSharedContent(blockEditor, clientId) {
 		return null;
 	}
 
-	const { ref, slug, theme } = blockEditor.getBlockAttributes(copy);
+	// The theme of a template part is left out: it is optional, and WordPress
+	// shows only the parts of the active theme.
+	const { ref, slug } = blockEditor.getBlockAttributes(copy);
 
 	return {
-		key: ref ? `${ref}` : `${theme}//${slug}`,
+		key: ref || slug,
 		copy,
 		name: blockEditor.getBlockName(copy),
 	};
