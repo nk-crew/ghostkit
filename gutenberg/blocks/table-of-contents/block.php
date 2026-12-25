@@ -20,6 +20,8 @@ class GhostKit_TOC_Block {
 		add_action( 'init', array( $this, 'init' ) );
 
 		add_filter( 'the_content', array( $this, 'parse_toc_headings' ), 8 );
+		add_filter( 'pre_render_block', array( $this, 'enter_pattern' ), 9999, 2 );
+		add_filter( 'render_block_core/block', array( $this, 'leave_pattern' ), 10, 2 );
 		add_filter( 'render_block_core/heading', array( $this, 'add_pattern_heading_anchor' ) );
 	}
 
@@ -32,11 +34,17 @@ class GhostKit_TOC_Block {
 
 	/**
 	 * Anchors for the pattern headings saved without one, by the tag and the slug of the heading.
-	 * Holds null in the place of a post heading, which stays without an anchor.
 	 *
 	 * @var array
 	 */
 	private $pattern_anchors = array();
+
+	/**
+	 * IDs of the synced patterns around the block WordPress renders now.
+	 *
+	 * @var array
+	 */
+	private $open_patterns = array();
 
 	/**
 	 * Is TOC exist in the current page.
@@ -123,7 +131,7 @@ class GhostKit_TOC_Block {
 	 * @param Array      $allowed_headers array with allowed headers.
 	 * @param Array|null $overrides values the pattern around these blocks gets from its instance, by block name. Null outside patterns.
 	 *
-	 * @return Array headings array. Without a saved anchor it is empty in pattern headings and null in others.
+	 * @return Array headings array. Headings without a saved anchor are listed only inside patterns.
 	 */
 	public function get_all_headings( $blocks, $allowed_headers, $overrides = null ) {
 		$headings = array();
@@ -158,12 +166,12 @@ class GhostKit_TOC_Block {
 						$data['content'] = wp_strip_all_tags( $override );
 					}
 
-					if ( $data['content'] ) {
+					// Only an editor with a TOC gives anchors to headings, and the one of patterns has none.
+					if ( $data['content'] && ( $data['id'] || null !== $overrides ) ) {
 						$headings[] = array(
 							'level'   => $level,
 							'content' => $data['content'],
-							// Only an editor with a TOC gives anchors to headings, and the one of patterns has none.
-							'anchor'  => $data['id'] || null !== $overrides ? $data['id'] : null,
+							'anchor'  => $data['id'],
 						);
 					}
 				}
@@ -191,11 +199,9 @@ class GhostKit_TOC_Block {
 			}
 
 			$slug   = sanitize_title( $heading['content'] );
-			$key    = 'H' . $heading['level'] . $slug;
 			$anchor = urldecode( $slug );
 
-			if ( ! $slug || null === $heading['anchor'] ) {
-				$this->pattern_anchors[ $key ][] = null;
+			if ( ! $slug ) {
 				unset( $headings[ $k ] );
 				continue;
 			}
@@ -204,12 +210,46 @@ class GhostKit_TOC_Block {
 				$anchor = urldecode( $slug ) . '-' . $i;
 			}
 
-			$used[]                          = $anchor;
-			$headings[ $k ]['anchor']        = $anchor;
-			$this->pattern_anchors[ $key ][] = $anchor;
+			$used[]                   = $anchor;
+			$headings[ $k ]['anchor'] = $anchor;
+
+			$this->pattern_anchors[ 'H' . $heading['level'] . $slug ][] = $anchor;
 		}
 
 		return array_values( $headings );
+	}
+
+	/**
+	 * Remember that WordPress starts to render a synced pattern.
+	 *
+	 * @param string|null $content content that replaces the block.
+	 * @param array       $block   block data.
+	 *
+	 * @return string|null content that replaces the block.
+	 */
+	public function enter_pattern( $content, $block ) {
+		if ( null === $content && 'core/block' === $block['blockName'] ) {
+			$this->open_patterns[] = $block['attrs']['ref'] ?? 0;
+		}
+
+		return $content;
+	}
+
+	/**
+	 * Remember that WordPress has rendered a synced pattern.
+	 *
+	 * @param string $content pattern html.
+	 * @param array  $block   block data.
+	 *
+	 * @return string pattern html.
+	 */
+	public function leave_pattern( $content, $block ) {
+		// WordPress 6.9 and later run this filter twice for a pattern: after its blocks, and after the whole.
+		if ( end( $this->open_patterns ) === ( $block['attrs']['ref'] ?? 0 ) ) {
+			array_pop( $this->open_patterns );
+		}
+
+		return $content;
 	}
 
 	/**
@@ -220,7 +260,7 @@ class GhostKit_TOC_Block {
 	 * @return string heading html.
 	 */
 	public function add_pattern_heading_anchor( $content ) {
-		if ( ! $this->pattern_anchors ) {
+		if ( ! $this->open_patterns || ! $this->pattern_anchors ) {
 			return $content;
 		}
 
@@ -233,7 +273,7 @@ class GhostKit_TOC_Block {
 		$key    = $processor->get_tag() . sanitize_title( $content );
 		$anchor = empty( $this->pattern_anchors[ $key ] ) ? null : array_shift( $this->pattern_anchors[ $key ] );
 
-		if ( ! $anchor ) {
+		if ( null === $anchor ) {
 			return $content;
 		}
 
