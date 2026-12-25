@@ -1,0 +1,58 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+
+import { expect, test } from '@wordpress/e2e-test-utils-playwright';
+
+// Every block as Ghost Kit 4.0.3 saved it. Posts on sites have this markup, so leave it as it is:
+// a changed `save` needs a block deprecation, and a new block needs its markup added here.
+const SAVED = readFileSync(
+	path.join(__dirname, '../fixtures/saved-blocks-4.0.3.html'),
+	'utf8'
+).trim();
+
+test.describe('saved blocks', () => {
+	test.beforeAll(async ({ requestUtils }) => {
+		const pluginName = process.env.CORE ? 'ghost-kit-pro' : 'ghost-kit';
+		await requestUtils.activatePlugin(pluginName);
+	});
+
+	test('markup of every block opens without recovery', async ({
+		admin,
+		page,
+	}) => {
+		await admin.createNewPost();
+
+		const { invalid, names, registered, saved } = await page.evaluate(
+			(content) => {
+				const { getBlockTypes, parse, serialize } = window.wp.blocks;
+				const flat = (blocks) =>
+					blocks.flatMap((block) => [
+						block,
+						...flat(block.innerBlocks),
+					]);
+				const blocks = parse(content);
+
+				return {
+					invalid: flat(blocks)
+						.filter((block) => !block.isValid)
+						.map((block) => block.originalContent),
+					names: flat(blocks).map((block) => block.name),
+					registered: getBlockTypes()
+						.map(({ name }) => name)
+						.filter((name) => name.startsWith('ghostkit/')),
+					saved: serialize(blocks),
+				};
+			},
+			SAVED
+		);
+
+		expect(invalid).toEqual([]);
+		expect(names).not.toContain('core/missing');
+
+		// Pro adds its own blocks.
+		if (!process.env.CORE) {
+			expect(names).toEqual(expect.arrayContaining(registered));
+			expect(saved).toBe(SAVED);
+		}
+	});
+});
