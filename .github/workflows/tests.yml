@@ -129,5 +129,8 @@ jobs:
         if: ${{ always() && steps.phpcs-ghostkit.outcome == 'failure' }}
         run: cs2pr ./.cache/phpcs-report.xml
 
+      - name: Run PHPStan
+        run: vendor/bin/phpstan analyse --memory-limit=2G --no-progress
+
       - name: Ensure version-controlled files are not modified during the tests
         run: git diff --exit-code
