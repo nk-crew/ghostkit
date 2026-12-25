@@ -174,4 +174,45 @@ class AssetsDetectorMarkersTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'inner-b', $string );
 		$this->assertStringContainsString( 'rendered', $string );
 	}
+
+	/**
+	 * Each list style needs the Ghost Kit CSS, and only the styled one a script.
+	 */
+	public function test_list_styles_add_their_assets() {
+		$scripts = array(
+			'is-style-styled'   => array( 'ghostkit-style-variant-core-list' ),
+			'is-style-icon'     => array(),
+			'is-style-none'     => array(),
+			'is-style-numbered' => array(),
+		);
+
+		foreach ( $scripts as $class_name => $handles ) {
+			$assets = $this->detect(
+				array(
+					'blockName' => 'core/list',
+					'attrs'     => array( 'className' => $class_name ),
+				)
+			);
+
+			$this->assertContains( 'ghostkit', $assets['styles'], $class_name );
+			$this->assertSame( $handles, $assets['scripts'], $class_name );
+		}
+	}
+
+	/**
+	 * Block scripts bring the libraries they call.
+	 */
+	public function test_block_scripts_depend_on_their_libraries() {
+		$libraries = array(
+			'carousel'  => 'ghostkit-swiper',
+			'countdown' => 'luxon',
+			'gist'      => 'gist-simple',
+			'lottie'    => 'lottie-player',
+			'video'     => 'jarallax-video',
+		);
+
+		foreach ( $libraries as $block => $library ) {
+			$this->assertContains( $library, wp_scripts()->registered[ 'ghostkit-block-' . $block ]->deps, $block );
+		}
+	}
 }

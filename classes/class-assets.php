@@ -509,20 +509,20 @@ JS;
 
 		// Motion.
 		if ( apply_filters( 'gkt_enqueue_plugin_motion', true ) ) {
-			self::register_script( 'motion', 'assets/vendor/motion/dist/motion.min', array(), '15.0.3' );
+			self::register_script( 'motion', 'assets/vendor/motion/dist/motion.min' );
 
 			$js_deps[] = 'motion';
 		}
 
 		// Ivent.
 		if ( apply_filters( 'gkt_enqueue_plugin_ivent', true ) ) {
-			self::register_script( 'ivent', 'assets/vendor/ivent/dist/ivent.min', array(), '0.2.0' );
+			self::register_script( 'ivent', 'assets/vendor/ivent/dist/ivent.min' );
 		}
 
 		// Jarallax.
 		if ( apply_filters( 'gkt_enqueue_plugin_jarallax', true ) ) {
-			self::register_script( 'jarallax', 'assets/vendor/jarallax/dist/jarallax.min', array(), '3.2.1' );
-			self::register_script( 'jarallax-video', 'assets/vendor/jarallax/dist/jarallax-video.min', array( 'jarallax' ), '3.2.1' );
+			self::register_script( 'jarallax', 'assets/vendor/jarallax/dist/jarallax.min' );
+			self::register_script( 'jarallax-video', 'assets/vendor/jarallax/dist/jarallax-video.min', array( 'jarallax' ) );
 		}
 
 		// Swiper.
@@ -542,7 +542,7 @@ JS;
 
 		// Luxon.
 		if ( apply_filters( 'gkt_enqueue_plugin_luxon', true ) ) {
-			self::register_script( 'luxon', 'assets/vendor/luxon/build/global/luxon.min', array(), '3.7.2' );
+			self::register_script( 'luxon', 'assets/vendor/luxon/build/global/luxon.min' );
 		}
 
 		// Lottie Player.
@@ -553,8 +553,8 @@ JS;
 
 		// GistEmbed.
 		if ( apply_filters( 'gkt_enqueue_plugin_gist_simple', true ) ) {
-			self::register_style( 'gist-simple', 'assets/vendor/gist-simple/dist/gist-simple', array(), '2.1.0' );
-			self::register_script( 'gist-simple', 'assets/vendor/gist-simple/dist/gist-simple.min', array(), '2.1.0' );
+			self::register_style( 'gist-simple', 'assets/vendor/gist-simple/dist/gist-simple' );
+			self::register_script( 'gist-simple', 'assets/vendor/gist-simple/dist/gist-simple.min' );
 		}
 
 		// Google reCaptcha.
@@ -629,7 +629,8 @@ JS;
 			'googleMapsAPIKey'            => get_option( 'ghostkit_google_maps_api_key' ),
 			'googleMapsAPIUrl'            => 'https://maps.googleapis' . $gmaps_suffix . '/maps/api/js?v=3.exp&language=' . esc_attr( $gmaps_locale ),
 			'googleReCaptchaAPISiteKey'   => $recaptcha_site_key,
-			'googleReCaptchaAPISecretKey' => is_admin() ? $recaptcha_secret_key : '',
+			// Same capability as the route that saves the key.
+			'googleReCaptchaAPISecretKey' => is_admin() && current_user_can( 'manage_options' ) ? $recaptcha_secret_key : '',
 			'sidebars'                    => $sidebars,
 			'icons'                       => is_admin() ? GhostKit_Icons_List::get_packs() : array(),
 			'namedIcons'                  => is_admin() ? GhostKit_Icons_List::get_named_icons() : array(),

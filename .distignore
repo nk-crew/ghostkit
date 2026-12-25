@@ -25,6 +25,8 @@
 /package.json
 /phpcs.xml
 /phpcs.xml.dist
+/phpstan-baseline.neon
+/phpstan.neon.dist
 /phpunit.xml
 /phpunit.xml.dist
 /README.md

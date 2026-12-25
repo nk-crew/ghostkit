@@ -40,6 +40,9 @@ then reads `--filter` as a file name. Times are from an Amp orb with warm caches
 - Keep PHPUnit on 9.6 while tests use WordPress's `test-*.php` filenames. PHPUnit 12 expects filenames to match the test classes and discovers no tests here.
 - Run `pnpm run check:phpcs` (about 2 s) for PHP coding standards. It uses compatible host PHP
   and Composer dependencies when available, with Docker as a fallback.
+- Run `pnpm run check:phpstan` (about 3 s when cached, 10 s when not) for PHP static analysis. It needs host PHP.
+  `phpstan-baseline.neon` holds the errors from when it was introduced: fix a new one instead of
+  adding it, and delete an entry with the code it was about.
 - `pnpm run lint` takes 1 to 3 s and `pnpm run build:prod` about 10 s.
 - A check starts a new WordPress site when there is none, such as after a failed check
   or with `NK_CHECK_FRESH=1`: add 30 to 60 s. The first check in a new orb also builds the
@@ -53,7 +56,7 @@ then reads `--filter` as a file name. Times are from an Amp orb with warm caches
 ## CI
 
 `pnpm run ci:local` is the gate before a pull request. It runs the build, the
-linters, PHP coding standards, PHPUnit, and all Playwright tests, in 2.5 to 3.5 min on an
+linters, PHPStan, PHP coding standards, PHPUnit, and all Playwright tests, in 2.5 to 3.5 min on an
 otherwise idle 4-core machine. Playwright runs in two shards, each on its own disposable
 MariaDB site. GitHub runs the focused
 Changelog check on pull requests that change the readme or its check.
