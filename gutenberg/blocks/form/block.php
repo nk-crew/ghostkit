@@ -288,46 +288,49 @@ class GhostKit_Form_Block {
 
 		// Form send.
 		if ( isset( $this->form_post_data[ '__' . $form_id ] ) ) {
-			$nonce = sanitize_text_field( wp_unslash( $this->form_post_data[ '__' . $form_id ] ) );
+			$nonce   = sanitize_text_field( wp_unslash( $this->form_post_data[ '__' . $form_id ] ) );
+			$user_id = get_current_user_id();
 
-			if ( wp_verify_nonce( $nonce, 'ghostkit_form' ) ) {
-				// check for honeypot.
-				if ( ! $this->verify_honeypot() ) {
-					$errors[] = esc_html__( 'Your actions look suspicious, the form was not submitted.', 'ghostkit' );
-				}
-
-				// validate Google reCaptcha.
-				if ( ! $this->verify_recaptcha() ) {
-					$errors[] = esc_html__( 'Google reCaptcha form verification failed.', 'ghostkit' );
-				}
-
-				$fields = $this->get_fields( $block_content, $form_id, $attributes );
-
-				if ( ! $this->verify_required_fields( $fields ) ) {
-					$errors[] = esc_html__( 'Please fill in all required fields.', 'ghostkit' );
-				}
-
-				if ( ! count( $errors ) ) {
-					$success = true;
-
-					$this->form_post_data = $this->keep_form_fields( $fields );
-
-					if ( $attributes['mailAllow'] ) {
-						do_action( 'gkt_form_email_before_send', $form_id, $attributes );
-
-						$success = $this->process_mail( $attributes );
-
-						do_action( 'gkt_form_email_after_send', $form_id, $attributes );
-					}
-
-					if ( ! $success ) {
-						$errors[] = esc_html__( 'Something went wrong while trying to send the form.', 'ghostkit' );
-					}
-				}
-			} else {
-				$errors[] = esc_html__( 'Something went wrong while trying to send the form.', 'ghostkit' );
+			// A cached page holds an expired nonce. Its form comes from a visitor, like a REST API request without a nonce.
+			if ( ! wp_verify_nonce( $nonce, 'ghostkit_form' ) ) {
+				wp_set_current_user( 0 );
 			}
 
+			// check for honeypot.
+			if ( ! $this->verify_honeypot() ) {
+				$errors[] = esc_html__( 'Your actions look suspicious, the form was not submitted.', 'ghostkit' );
+			}
+
+			// validate Google reCaptcha.
+			if ( ! $this->verify_recaptcha() ) {
+				$errors[] = esc_html__( 'Google reCaptcha form verification failed.', 'ghostkit' );
+			}
+
+			$fields = $this->get_fields( $block_content, $form_id, $attributes );
+
+			if ( ! $this->verify_required_fields( $fields ) ) {
+				$errors[] = esc_html__( 'Please fill in all required fields.', 'ghostkit' );
+			}
+
+			if ( ! count( $errors ) ) {
+				$success = true;
+
+				$this->form_post_data = $this->keep_form_fields( $fields );
+
+				if ( $attributes['mailAllow'] ) {
+					do_action( 'gkt_form_email_before_send', $form_id, $attributes );
+
+					$success = $this->process_mail( $attributes );
+
+					do_action( 'gkt_form_email_after_send', $form_id, $attributes );
+				}
+
+				if ( ! $success ) {
+					$errors[] = esc_html__( 'Something went wrong while trying to send the form.', 'ghostkit' );
+				}
+			}
+
+			wp_set_current_user( $user_id );
 			$this->reset_post_data();
 		}
 

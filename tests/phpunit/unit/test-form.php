@@ -257,17 +257,43 @@ class GhostKitFormTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A form with an old nonce or a filled honeypot sends no mail.
+	 * A form with a filled honeypot sends no mail.
 	 */
-	public function test_nonce_and_honeypot() {
-		$data = array( 'field_email' => array( 'value' => 'visitor@example.org' ) );
+	public function test_honeypot() {
+		$html = $this->submit(
+			array(
+				'field_email'           => array( 'value' => 'visitor@example.org' ),
+				'ghostkit_verify_email' => 'bot@example.org',
+			)
+		);
 
-		$this->submit( $data + array( 'ghostkit_verify_email' => 'bot@example.org' ) );
-		$this->assertCount( 0, $this->mails );
-
-		$html = $this->submit( $data + array( '__gkt_form_' . hash( 'crc32b', 'ghostkit_form_0' ) => 'old' ) );
 		$this->assertCount( 0, $this->mails );
 		$this->assertStringContainsString( 'ghostkit-alert-form-error', $html );
+	}
+
+	/**
+	 * A page from an old cache has an expired nonce. Its form is sent, but not on behalf of the user.
+	 */
+	public function test_expired_nonce_sends_as_a_visitor() {
+		$user_id = self::factory()->user->create();
+		$senders = array();
+
+		add_action(
+			'gkt_form_email_before_send',
+			static function () use ( &$senders ) {
+				$senders[] = get_current_user_id();
+			}
+		);
+		wp_set_current_user( $user_id );
+
+		$data = array( 'field_email' => array( 'value' => 'visitor@example.org' ) );
+		$this->submit( $data );
+		$html = $this->submit( $data + array( '__gkt_form_' . hash( 'crc32b', 'ghostkit_form_0' ) => 'expired' ) );
+
+		$this->assertStringContainsString( 'ghostkit-alert-form-success', $html );
+		$this->assertCount( 2, $this->mails );
+		$this->assertSame( array( $user_id, 0 ), $senders );
+		$this->assertSame( $user_id, get_current_user_id() );
 	}
 
 	/**
