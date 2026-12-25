@@ -102,18 +102,24 @@ class GhostKitAccessibleNamesTest extends WP_UnitTestCase {
 	 * because the author of the post cannot save any HTML.
 	 */
 	public function test_icon_link_keeps_its_label() {
-		$icon = '<!-- wp:ghostkit/icon {"url":"#more","ariaLabel":"Read \\u0022more\\u0022"} --><div class="wp-block-ghostkit-icon ghostkit-icon"><a href="#more"%s class="ghostkit-icon-inner"><span class="fa fa-home"></span></a></div><!-- /wp:ghostkit/icon -->';
+		$block = '<!-- wp:ghostkit/icon %s --><div class="wp-block-ghostkit-icon ghostkit-icon">%s</div><!-- /wp:ghostkit/icon -->';
+		$link  = '<a href="#terms"%s class="ghostkit-icon-inner"><span class="fa fa-home"></span></a>';
+		$label = '="Terms &amp; &quot;Conditions&quot;"';
+		$old   = sprintf( $block, '{"url":"#terms","ariaLabel":"Terms \\u0026 \\u0022Conditions\\u0022"}', sprintf( $link, ' arialabel' . $label ) );
+		$new   = sprintf( $block, '{"url":"#terms"}', sprintf( $link, ' aria-label' . $label ) );
 
-		foreach ( array( 'aria-label', 'arialabel' ) as $name ) {
-			$content = sprintf( $icon, ' ' . $name . '="Read &quot;more&quot;"' );
+		foreach ( array( $old, $new ) as $content ) {
+			$by_author = wp_unslash( wp_filter_post_kses( wp_slash( $content ) ) );
 
-			$this->assertSame( 'Read "more"', $this->get_label( $content, 'ghostkit-icon-inner' ), $name );
-			$this->assertSame( 'Read "more"', $this->get_label( wp_kses_post( $content ), 'ghostkit-icon-inner' ), $name . ' saved by an author' );
-			$this->assertStringNotContainsString( 'arialabel', do_blocks( $content ), $name );
+			$this->assertStringNotContainsString( 'arialabel', $by_author );
+			$this->assertSame( 'Terms & "Conditions"', $this->get_label( $content, 'ghostkit-icon-inner' ) );
+			$this->assertSame( 'Terms & "Conditions"', $this->get_label( $by_author, 'ghostkit-icon-inner' ) );
+			$this->assertStringNotContainsString( 'arialabel', do_blocks( $content ) );
 		}
 
-		$plain = '<!-- wp:ghostkit/icon {"ariaLabel":"Read more"} --><div class="wp-block-ghostkit-icon ghostkit-icon"><div class="ghostkit-icon-inner"><span class="fa fa-home"></span></div></div><!-- /wp:ghostkit/icon -->';
-		$this->assertStringNotContainsString( 'aria-label', do_blocks( $plain ) );
+		// The label stays in the comment when the link is removed, and the SVG can have a link of its own.
+		$svg = sprintf( $block, '{"ariaLabel":"Terms"}', '<div class="ghostkit-icon-inner"><svg><a href="#svg"><text>Open</text></a></svg></div>' );
+		$this->assertStringNotContainsString( 'aria-label', do_blocks( $svg ) );
 	}
 
 	/**

@@ -35,8 +35,8 @@ class GhostKit_Icon_Block {
 	/**
 	 * Register gutenberg block output.
 	 *
-	 * Up to 4.0.3 the label of the link was saved as `arialabel`, and WordPress removed it
-	 * from posts of users without `unfiltered_html`. Print the label of these posts too.
+	 * Up to 4.0.3 the label of the link was saved as `arialabel`. WordPress removed it from posts
+	 * of users without `unfiltered_html` and left an encoded label in the block comment.
 	 *
 	 * @param array  $attributes - block attributes.
 	 * @param string $content - block render.
@@ -45,12 +45,16 @@ class GhostKit_Icon_Block {
 	 */
 	public function block_render( $attributes, $content ) {
 		$processor = new WP_HTML_Tag_Processor( $content );
+		$link      = array(
+			'tag_name'   => 'a',
+			'class_name' => 'ghostkit-icon-inner',
+		);
 
-		if ( ! $processor->next_tag( 'a' ) || null !== $processor->get_attribute( 'aria-label' ) ) {
+		if ( ! $processor->next_tag( $link ) || null !== $processor->get_attribute( 'aria-label' ) ) {
 			return $content;
 		}
 
-		$aria_label = $processor->get_attribute( 'arialabel' ) ?? $attributes['ariaLabel'] ?? '';
+		$aria_label = $processor->get_attribute( 'arialabel' ) ?? html_entity_decode( $attributes['ariaLabel'] ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 
 		if ( '' === $aria_label ) {
 			return $content;

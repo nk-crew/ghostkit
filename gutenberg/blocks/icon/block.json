@@ -45,7 +45,10 @@
 			"type": "string"
 		},
 		"ariaLabel": {
-			"type": "string"
+			"type": "string",
+			"source": "attribute",
+			"selector": "a.ghostkit-icon-inner",
+			"attribute": "aria-label"
 		}
 	},
 	"supports": {
