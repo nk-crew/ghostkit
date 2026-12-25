@@ -4,6 +4,7 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .phpunit.result.cache
+/.cache/phpstan
 /artifacts
 .DS_Store
 .sass-cache

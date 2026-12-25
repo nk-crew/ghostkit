@@ -4,6 +4,20 @@ const {
 	GHOSTKIT: { events, googleMapsAPIKey, googleMapsAPIUrl },
 } = window;
 
+/**
+ * Escape text for an HTML string.
+ *
+ * @param {string} text - plain text.
+ *
+ * @return {string} - HTML that shows this text.
+ */
+function escapeText(text) {
+	const $element = document.createElement('div');
+	$element.textContent = text;
+
+	return $element.innerHTML;
+}
+
 export function InitGoogleMaps(element, options, callback) {
 	const {
 		markers,
@@ -105,7 +119,7 @@ export function addMarker(data) {
 		let content = '';
 
 		if (title) {
-			content += `<h3>${title}</h3>`;
+			content += `<h3>${escapeText(title)}</h3>`;
 		}
 		if (description) {
 			content += description;

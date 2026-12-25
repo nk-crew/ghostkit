@@ -73,7 +73,7 @@ class GhostKit_Assets_Detector {
 			),
 			'data-ghostkit-sr'           => array(
 				'styles'  => array( 'ghostkit' ),
-				'scripts' => array(),
+				'scripts' => array( 'ghostkit-extension-effects' ),
 			),
 		);
 	}

@@ -65,49 +65,49 @@ if ( ! class_exists( 'GhostKit' ) ) :
 		/**
 		 * The single class instance.
 		 *
-		 * @var $instance
+		 * @var GhostKit|null
 		 */
 		private static $instance = null;
 
 		/**
 		 * Path to the plugin directory
 		 *
-		 * @var $plugin_path
+		 * @var string
 		 */
 		public $plugin_path;
 
 		/**
 		 * URL to the plugin directory
 		 *
-		 * @var $plugin_url
+		 * @var string
 		 */
 		public $plugin_url;
 
 		/**
 		 * Plugin name
 		 *
-		 * @var $plugin_name
+		 * @var string
 		 */
 		public $plugin_name;
 
 		/**
 		 * Plugin version
 		 *
-		 * @var $plugin_version
+		 * @var string
 		 */
 		public $plugin_version;
 
 		/**
 		 * Plugin slug
 		 *
-		 * @var $plugin_slug
+		 * @var string
 		 */
 		public $plugin_slug;
 
 		/**
 		 * Plugin name sanitized
 		 *
-		 * @var $plugin_name_sanitized
+		 * @var string
 		 */
 		public $plugin_name_sanitized;
 
@@ -161,6 +161,7 @@ if ( ! class_exists( 'GhostKit' ) ) :
 			require_once $this->plugin_path . 'classes/class-assets-detector.php';
 			require_once $this->plugin_path . 'classes/class-assets.php';
 			require_once $this->plugin_path . 'classes/class-reusable-widget.php';
+			require_once $this->plugin_path . 'classes/class-icon-placeholders.php';
 			require_once $this->plugin_path . 'classes/class-icons.php';
 			require_once $this->plugin_path . 'classes/class-shapes.php';
 			require_once $this->plugin_path . 'classes/class-typography.php';
@@ -539,7 +540,7 @@ if ( ! class_exists( 'GhostKit' ) ) :
 	/**
 	 * Function works with the GhostKit class instance
 	 *
-	 * @return object GhostKit
+	 * @return GhostKit
 	 */
 	function ghostkit() {
 		return GhostKit::instance();

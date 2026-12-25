@@ -23,4 +23,17 @@ class GhostkitExcerptAllowedBlocksTest extends WP_UnitTestCase {
 
 		$this->assertStringContainsString( 'Slide text', excerpt_remove_blocks( $content ) );
 	}
+
+	/**
+	 * Text inside every Ghost Kit container reaches the excerpt.
+	 */
+	public function test_container_text_is_kept_in_excerpt() {
+		$containers = array( 'accordion', 'accordion-item', 'alert', 'button', 'carousel', 'carousel-slide', 'changelog', 'counter-box', 'grid', 'grid-column', 'icon-box', 'pricing-table', 'pricing-table-item', 'tabs-v2', 'tabs-tab-v2', 'testimonial' );
+
+		foreach ( $containers as $name ) {
+			$content = '<!-- wp:ghostkit/' . $name . ' --><div><!-- wp:paragraph --><p>Inner text</p><!-- /wp:paragraph --></div><!-- /wp:ghostkit/' . $name . ' -->';
+
+			$this->assertStringContainsString( 'Inner text', excerpt_remove_blocks( $content ), $name );
+		}
+	}
 }

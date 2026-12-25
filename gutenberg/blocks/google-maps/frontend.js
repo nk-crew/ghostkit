@@ -43,9 +43,7 @@ events.on(document, 'init.blocks.gkt', () => {
 					);
 
 					// info window
-					if ($infoWindow) {
-						markerData.infoWindowText = $infoWindow.innerHTML;
-					}
+					markerData.infoWindowText = $infoWindow?.innerHTML ?? '';
 
 					markers.push(markerData);
 				});
@@ -53,7 +51,10 @@ events.on(document, 'init.blocks.gkt', () => {
 				// old way.
 			} else if ($this.getAttribute('data-markers')) {
 				try {
-					markers = JSON.parse($this.getAttribute('data-markers'));
+					// This format is older than the info window text.
+					markers = JSON.parse(
+						$this.getAttribute('data-markers')
+					).map((marker) => ({ ...marker, infoWindowText: '' }));
 				} catch (_evt) {}
 			}
 
