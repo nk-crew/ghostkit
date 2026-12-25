@@ -121,18 +121,9 @@ events.on(document, 'init.blocks.gkt', () => {
  * @param {HTMLFormElement} $form Form.
  */
 async function refreshNonce($form) {
-	const { nonceUrl } = $form.dataset;
-
-	// A page cached before this attribute was added.
-	if (!nonceUrl) {
-		return;
-	}
-
-	const response = await fetch(nonceUrl, {
+	const response = await fetch($form.getAttribute('action'), {
 		method: 'POST',
-		// The admin can have another host than the page, and a nonce belongs to the user.
-		credentials: 'include',
-		body: new URLSearchParams({ action: 'ghostkit_form_nonce' }),
+		body: new URLSearchParams({ ghostkit_form_nonce: '1' }),
 		signal: AbortSignal.timeout?.(15000),
 	});
 	const { success, data } = await response.json();

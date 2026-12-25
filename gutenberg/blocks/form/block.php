@@ -42,13 +42,11 @@ class GhostKit_Form_Block {
 	 * GhostKit_Form_Block constructor.
 	 */
 	public function __construct() {
+		add_action( 'template_redirect', array( $this, 'send_nonce' ) );
 		add_action( 'template_redirect', array( $this, 'get_post_data' ) );
 		add_action( 'wp_footer', array( $this, 'reset_post_data' ) );
 
 		add_action( 'init', array( $this, 'init' ) );
-
-		add_action( 'wp_ajax_ghostkit_form_nonce', array( $this, 'send_nonce' ) );
-		add_action( 'wp_ajax_nopriv_ghostkit_form_nonce', array( $this, 'send_nonce' ) );
 
 		add_action( 'gkt_form_email_before_send', array( $this, 'mail_before_send' ) );
 		add_action( 'gkt_form_email_after_send', array( $this, 'mail_after_send' ) );
@@ -69,9 +67,14 @@ class GhostKit_Form_Block {
 
 	/**
 	 * Give the form a nonce before it is sent, because a page from a cache can hold an expired one.
+	 * The form asks the address it is sent to, so both requests come from the same user.
 	 */
 	public function send_nonce() {
-		wp_send_json_success( wp_create_nonce( 'ghostkit_form' ) );
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing
+		if ( isset( $_POST['ghostkit_form_nonce'] ) ) {
+			nocache_headers();
+			wp_send_json_success( wp_create_nonce( 'ghostkit_form' ) );
+		}
 	}
 
 	/**
@@ -245,12 +248,11 @@ class GhostKit_Form_Block {
 
 		$wrapper_attributes = get_block_wrapper_attributes(
 			array(
-				'method'         => 'POST',
-				'name'           => 'ghostkit-form',
-				'action'         => esc_url( $url ),
-				'class'          => $class,
-				'id'             => $form_id,
-				'data-nonce-url' => esc_url( admin_url( 'admin-ajax.php' ) ),
+				'method' => 'POST',
+				'name'   => 'ghostkit-form',
+				'action' => esc_url( $url ),
+				'class'  => $class,
+				'id'     => $form_id,
 			)
 		);
 

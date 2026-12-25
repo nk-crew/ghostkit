@@ -58,14 +58,14 @@ test.describe('form', () => {
 			const send = page.getByRole('button', { name: 'Send' });
 
 			await fillCachedForm(page);
-			await page.route('**/admin-ajax.php', (route) => route.abort());
+			await page.route(link, (route) => route.abort());
 			await send.click();
 			await expect(page.getByRole('alert')).toHaveText(
 				'Could not send the form. Check your connection and try again.'
 			);
 			await expect(email).toHaveValue('visitor@example.org');
 
-			await page.unroute('**/admin-ajax.php');
+			await page.unroute(link);
 			await send.click();
 			await expect(
 				page.locator('.ghostkit-alert-form-success')
