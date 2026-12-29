@@ -21,6 +21,7 @@ test.describe('form', () => {
 		const value = '<b>name</b>';
 
 		await page.goto(link);
+		await expect(page.locator('.ghostkit-form-ready')).toBeVisible();
 		await page.getByRole('textbox', { name: /^Email/ }).fill(value);
 		await page.getByRole('button', { name: 'Send' }).click();
 
@@ -189,7 +190,11 @@ test.describe('form', () => {
 			await page.getByRole('button', { name: 'Log In' }).click();
 			await page.goto('/wp-admin/post-new.php');
 			await page.waitForFunction(
-				() => window.wp?.data && window.GHOSTKIT
+				() =>
+					window.GHOSTKIT &&
+					window.wp?.data
+						?.select('core/editor')
+						?.__unstableIsEditorReady()
 			);
 
 			const canUser = await page.evaluate(async () => {
