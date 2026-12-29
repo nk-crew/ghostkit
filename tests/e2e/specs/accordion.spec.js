@@ -121,6 +121,29 @@ test.describe('accordion', () => {
 		expect(await getInlineStyles(content)).toBe('');
 	});
 
+	test('the URL hash opens an item with a quote in its name', async ({
+		page,
+		requestUtils,
+	}) => {
+		const post = await requestUtils.createPost({
+			title: 'GKT accordion quotes',
+			content: ACCORDION_CONTENT.replace(
+				/data-accordion="gkt-(\w+)"/g,
+				'data-accordion="gkt-&quot;$1&quot;"'
+			),
+			status: 'publish',
+		});
+
+		await page.goto(`${post.link}#gkt-%22second%22`);
+		await expect(page.getByText('Second content')).toBeVisible();
+
+		await page.evaluate(() => {
+			window.location.hash = 'gkt-"third"';
+		});
+		await expect(page.getByText('Third content')).toBeVisible();
+		await expect(page.getByText('First content')).toBeHidden();
+	});
+
 	test('click open and close leave no inline styles', async ({ page }) => {
 		await page.goto(postLink);
 
