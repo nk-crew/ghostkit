@@ -208,7 +208,7 @@ class GhostKit_Typography {
 			$value = str_replace( 'i', '', $value );
 		}
 
-		if ( ! preg_match( '~^[\w\x80-\xff .,%!+*/():;-]*\z~', $value ) || preg_match( '~/\*|url\(~i', $value ) ) {
+		if ( ! preg_match( '~^[\w\x80-\xff \t.,%#=!+*/():;-]*\z~', $value ) || preg_match( '~/\*|url\(~i', $value ) ) {
 			return false;
 		}
 

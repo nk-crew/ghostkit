@@ -73,6 +73,7 @@ class GhostKitTypographyFontsTest extends WP_UnitTestCase {
 			'unit'               => array( '1.5rem', true ),
 			'nested brackets'    => array( 'max(1rem, calc(1rem + (2vw - 1px)))', true ),
 			'semicolon in if()'  => array( 'if(media(min-width: 600px): 33px; else: 12px)', true ),
+			'color in if()'      => array( 'if(style(--a: #fff): 40px; else: 20px)', true ),
 			'missing bracket'    => array( 'calc(1rem + 2vw', false ),
 			'extra bracket'      => array( '1rem)', false ),
 			'escaped bracket'    => array( 'calc(1rem\\)', false ),

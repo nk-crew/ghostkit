@@ -97,7 +97,7 @@ function getCurrentFonts(typographyData, currentFonts, overrides) {
 							typographyData.ghostkit_typography[typography];
 						const fontWeights = [];
 						if (isExist(fontWeight)) {
-							fontWeight = fontWeight.replace(/i/g, '');
+							fontWeight = String(fontWeight).replace(/i/g, '');
 							if (
 								fontWeight !== '600' &&
 								fontWeight !== '700' &&
@@ -303,7 +303,7 @@ function isCssValue(value, property) {
 			: String(value);
 
 	if (
-		!/^[\w\u0080-\uffff .,%!+*/():;-]*$/.test(text) ||
+		!/^[\w\u0080-\uffff \t.,%#=!+*/():;-]*$/.test(text) ||
 		/\/\*|url\(/i.test(text)
 	) {
 		return false;
