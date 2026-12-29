@@ -17,6 +17,7 @@ import {
 } from '../../utils/block-editor-asset-loader';
 import getIcon from '../../utils/get-icon';
 import GistFilesSelect from './file-select';
+import getGistId from './get-gist-id';
 
 function getGistSimple(element) {
 	if (!element) {
@@ -44,26 +45,14 @@ export default function BlockEdit(props) {
 
 	let { className = '' } = props;
 
-	function getValidGistUrl() {
-		if (url) {
-			const match = /^https:\/\/gist.github.com?.+\/(.+)/g.exec(url);
-
-			if (match && typeof match[1] !== 'undefined') {
-				return match[1].split('#')[0];
-			}
-		}
-
-		return false;
-	}
-
 	function onUpdate() {
 		if (!url || !gistNode?.current) {
 			return;
 		}
 
-		const validUrl = getValidGistUrl();
+		const gistId = getGistId(url);
 
-		if (!validUrl) {
+		if (!gistId) {
 			return;
 		}
 
@@ -77,7 +66,7 @@ export default function BlockEdit(props) {
 
 		// cache request to prevent reloading.
 		const newCachedRequest =
-			validUrl +
+			gistId +
 			file +
 			caption +
 			(showFooter ? 1 : 0) +
@@ -93,7 +82,7 @@ export default function BlockEdit(props) {
 			}
 
 			gistSimple(gistNode.current, {
-				id: validUrl,
+				id: gistId,
 				file,
 				caption,
 				showFooter,

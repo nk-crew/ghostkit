@@ -193,7 +193,7 @@ overrides:
   react-dom: ^18.3.1
 
 patchedDependencies:
-  gist-simple@2.1.0: 3e6e2b7889a03b440a66659dbc23c59206481afe109b7bd1d29fed06a4610738
+  gist-simple@2.1.0: c5030f7aae2f046253f528e29c427d6cb4616927152108b94e78c186f21fbaff
   lottie-web@5.13.0: 2276291a0ebb3c0ca4bbc9618990bdfe2af636ff6916b41fe1584c8ef4439c51
 
 importers:
@@ -220,7 +220,7 @@ importers:
         version: 2.2.3
       gist-simple:
         specifier: ^2.1.0
-        version: 2.1.0(patch_hash=3e6e2b7889a03b440a66659dbc23c59206481afe109b7bd1d29fed06a4610738)
+        version: 2.1.0(patch_hash=c5030f7aae2f046253f528e29c427d6cb4616927152108b94e78c186f21fbaff)
       gutenberg-react-select-styles:
         specifier: ^0.1.1
         version: 0.1.1(react-select@5.10.2(@types/react@19.3.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1))
@@ -12096,7 +12096,7 @@ snapshots:
       encoding: 0.1.14
       safe-buffer: 5.2.1
 
-  gist-simple@2.1.0(patch_hash=3e6e2b7889a03b440a66659dbc23c59206481afe109b7bd1d29fed06a4610738): {}
+  gist-simple@2.1.0(patch_hash=c5030f7aae2f046253f528e29c427d6cb4616927152108b94e78c186f21fbaff): {}
 
   glob-parent@5.1.2:
     dependencies:

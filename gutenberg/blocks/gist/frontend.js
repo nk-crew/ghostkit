@@ -1,3 +1,5 @@
+import getGistId from './get-gist-id';
+
 /**
  * Block Gist
  */
@@ -20,13 +22,11 @@ events.on(document, 'init.blocks.gkt', () => {
 		.forEach(($this) => {
 			$this.classList.add('ghostkit-gist-ready');
 
-			const match = /^https:\/\/gist.github.com?.+\/(.+)/g.exec(
-				$this.getAttribute('data-url')
-			);
+			const id = getGistId($this.getAttribute('data-url'));
 
-			if (match && typeof match[1] !== 'undefined') {
+			if (id) {
 				const options = {
-					id: match[1],
+					id,
 					file: $this.getAttribute('data-file'),
 					caption: $this.getAttribute('data-caption'),
 					showFooter:
