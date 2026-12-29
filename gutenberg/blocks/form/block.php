@@ -250,7 +250,8 @@ class GhostKit_Form_Block {
 			array(
 				'method' => 'POST',
 				'name'   => 'ghostkit-form',
-				'action' => esc_url( $url ),
+				// An address that starts with two slashes is the address of another site.
+				'action' => preg_replace( '#^/{2,}#', '/', esc_url( $url ) ),
 				'class'  => $class,
 				'id'     => $form_id,
 			)
@@ -274,10 +275,9 @@ class GhostKit_Form_Block {
 
 		$form_id = '';
 
-		preg_match( '/<input type="hidden" name="ghostkit_form_id" value="(\w+)"/', $block_content, $parse_form_id );
-
-		if ( $parse_form_id && isset( $parse_form_id[1] ) && $parse_form_id[1] ) {
-			$form_id = $parse_form_id[1];
+		// The form prints its own ID after the inner blocks.
+		if ( preg_match_all( '/<input type="hidden" name="ghostkit_form_id" value="(\w+)"/', $block_content, $parse_form_id ) ) {
+			$form_id = end( $parse_form_id[1] );
 		}
 
 		if ( ! $form_id ) {
