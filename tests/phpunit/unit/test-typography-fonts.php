@@ -50,8 +50,9 @@ class GhostKitTypographyFontsTest extends WP_UnitTestCase {
 	 *
 	 * @param string $size     Font size.
 	 * @param bool   $is_valid Whether it is printed.
+	 * @param string $printed  Printed value, when it is not the same.
 	 */
-	public function test_size_ends_inside_its_declaration( $size, $is_valid ) {
+	public function test_size_ends_inside_its_declaration( $size, $is_valid, $printed = null ) {
 		update_option(
 			'ghostkit_typography',
 			array( 'ghostkit_typography' => wp_json_encode( array( 'body' => array( 'fontSize' => $size ) ) ) )
@@ -59,7 +60,7 @@ class GhostKitTypographyFontsTest extends WP_UnitTestCase {
 
 		$styles = GhostKit_Typography::generate_typography_styles();
 
-		$this->assertSame( $is_valid, false !== strpos( $styles['front'], 'font-size: ' . $size . ';' ) );
+		$this->assertSame( $is_valid, false !== strpos( $styles['front'], '{font-size: ' . ( $printed ?? $size ) . ';}' ) );
 		$this->assertSame( $is_valid, '' !== $styles['front'] );
 	}
 
@@ -74,15 +75,18 @@ class GhostKitTypographyFontsTest extends WP_UnitTestCase {
 			'nested brackets'    => array( 'max(1rem, calc(1rem + (2vw - 1px)))', true ),
 			'semicolon in if()'  => array( 'if(media(min-width: 600px): 33px; else: 12px)', true ),
 			'color in if()'      => array( 'if(style(--a: #fff): 40px; else: 20px)', true ),
+			'semicolon at end'   => array( '16px;', true, '16px' ),
+			'spaces around'      => array( "\n\t 16px ; \r\n", true, '16px' ),
+			'line break inside'  => array( "clamp(1rem,\n\t2vw, 3rem)", true ),
+			'only a semicolon'   => array( ' ; ', false ),
 			'missing bracket'    => array( 'calc(1rem + 2vw', false ),
 			'extra bracket'      => array( '1rem)', false ),
 			'escaped bracket'    => array( 'calc(1rem\\)', false ),
 			'start of a comment' => array( '1px/*', false ),
-			'semicolon'          => array( '1px;color:red', false ),
+			'text after the end' => array( '16px; color: red', true, '16px' ),
 			'ampersand'          => array( '1px&color:red', false ),
 			'quote'              => array( "1px' color:red", false ),
 			'address'            => array( 'url(a(b);color:red;c:d)', false ),
-			'line break'         => array( "1px\n", false ),
 		);
 	}
 

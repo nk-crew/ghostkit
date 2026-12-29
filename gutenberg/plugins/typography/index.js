@@ -280,48 +280,57 @@ function printFonts(typographyData) {
 }
 
 /**
- * Check that a value ends inside its own declaration, as `is_css_value()` does in PHP.
+ * Get a value that ends inside its own declaration, as `get_css_value()` does in PHP.
  *
- * @param {*}      value    - Checking value.
+ * @param {*}      value    - Saved value.
  * @param {string} property - CSS property.
- * @return {boolean} - True when it does.
+ * @return {string} - Value to print, empty when it is not such a value.
  */
-function isCssValue(value, property) {
-	if (typeof value === 'object') {
-		return false;
+function getCssValue(value, property) {
+	if (!isExist(value) || typeof value === 'object') {
+		return '';
 	}
 
 	// The editor prints the name of a font without quotes.
 	if (property === 'font-family') {
-		return !/['"\\{}[\]()<>;/]/.test(value);
+		return /['"\\{}[\]()<>;/]/.test(value) ? '' : String(value);
 	}
 
-	// The mark of an italic weight is removed before the weight is printed.
-	const text =
-		property === 'font-weight'
-			? String(value).replaceAll('i', '')
-			: String(value);
-
-	if (
-		!/^[\w\u0080-\uffff \t.,%#=!+*/():;-]*$/.test(text) ||
-		/\/\*|url\(/i.test(text)
-	) {
-		return false;
-	}
-
+	let text = String(value);
 	let depth = 0;
 
-	for (const mark of text.match(/[();]/g) || []) {
+	for (const { 0: mark, index } of text.matchAll(/[();]/g)) {
 		if (mark === '(') {
 			depth += 1;
-		} else if (!depth) {
-			return false;
 		} else if (mark === ')') {
 			depth -= 1;
+		} else if (!depth) {
+			// The declaration ends here.
+			text = text.slice(0, index);
+			break;
+		}
+
+		if (depth < 0) {
+			return '';
 		}
 	}
 
-	return !depth;
+	// Unlike trim(), this keeps a non-breaking space, which is not a space in CSS.
+	[, text = ''] = text.match(/^[ \t\r\n\f]*(.*[^ \t\r\n\f])?/s);
+
+	// The mark of an italic weight is removed before the weight is printed.
+	const printed =
+		property === 'font-weight' ? text.replaceAll('i', '') : text;
+
+	if (
+		depth ||
+		!/^[\w\u0080-\uffff \t\r\n\f.,%#=!+*/():;-]*$/.test(printed) ||
+		/\/\*|url\(/i.test(printed)
+	) {
+		return '';
+	}
+
+	return text;
 }
 
 /**
@@ -340,29 +349,23 @@ function getCurrentTypography(typographyData, typographyPrepeareStyles) {
 					isExist(typographyPrepeareStyles[key])
 				) {
 					Object.keys(conformityAttributes).forEach((propertyKey) => {
+						const value = getCssValue(
+							typographyData.ghostkit_typography[key][
+								conformityAttributes[propertyKey]
+							],
+							propertyKey
+						);
+
 						if (
 							propertyKey !== 'font-family-category' &&
-							isExist(
-								typographyData.ghostkit_typography[key][
-									conformityAttributes[propertyKey]
-								]
-							) &&
-							isCssValue(
-								typographyData.ghostkit_typography[key][
-									conformityAttributes[propertyKey]
-								],
-								propertyKey
-							) &&
+							value !== '' &&
 							typeof typographyPrepeareStyles[key][
 								'style-properties'
 							][propertyKey] !== 'undefined'
 						) {
 							typographyPrepeareStyles[key]['style-properties'][
 								propertyKey
-							] =
-								typographyData.ghostkit_typography[key][
-									conformityAttributes[propertyKey]
-								];
+							] = value;
 							if (propertyKey === 'font-family') {
 								typographyPrepeareStyles[key][
 									'style-properties'
