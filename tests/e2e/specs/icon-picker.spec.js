@@ -484,7 +484,7 @@ test.describe('icon picker', () => {
 					...read(markup).querySelectorAll('.ghostkit-icon-inner *'),
 				].map(({ localName }) => localName);
 
-			const [block] = [parseIcon(icon)];
+			const block = parseIcon(icon);
 			const resaved = serialize(block);
 
 			// An icon made of ordinary HTML: a linked icon font, text and an image.
@@ -494,14 +494,13 @@ test.describe('icon picker', () => {
 			const htmlResaved = serialize(htmlBlock);
 
 			const values = {
-				'script element': '<script>window.evil = 1</script>',
+				'script element': '<script>open()</script>',
 				'handler in an icon': getSvg(
-					'<circle r="8" onclick="window.evil = 1"/>'
+					'<circle r="8" onclick="open()"/>'
 				),
 				'attributes of the page':
-					'<body class="other" onload="window.evil = 1">',
-				'unclosed element':
-					'<span></span><iframe onload="window.evil = 1"',
+					'<body class="other" onload="open()">',
+				'unclosed element': '<span></span><iframe onload="open()"',
 				'unclosed comment': '<span></span><!--',
 			};
 			const names = [
