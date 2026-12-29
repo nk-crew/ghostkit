@@ -57,6 +57,10 @@ test.describe('saved blocks', () => {
 				SAVED.replace(
 					/(<!-- wp:ghostkit\/icon .*),"ariaLabel":"[^"]*"(.*\n.*) arialabel=/,
 					'$1$2 aria-label='
+					// A shape is saved as the browser writes it.
+				).replace(
+					/(<div class="[^"]*ghostkit-shape-divider.*<path [^>]*)\/>/,
+					'$1></path>'
 				)
 			);
 		}
@@ -105,5 +109,52 @@ test.describe('saved blocks', () => {
 
 		expect(elements).toBe(0);
 		expect(text).toBe(2);
+	});
+
+	test('shapes and background images keep only their own elements', async ({
+		admin,
+		page,
+	}) => {
+		await admin.createNewPost();
+
+		const { elements, shape, images } = await page.evaluate(() => {
+			const { createBlock, serialize } = window.wp.blocks;
+			const read = (value) => {
+				const image = {
+					awb_type: 'image',
+					awb_image: 1,
+					awb_imageTag: encodeURIComponent(value),
+				};
+
+				return new DOMParser().parseFromString(
+					serialize([
+						createBlock('ghostkit/shape-divider', {
+							svg: encodeURIComponent(value),
+						}),
+						createBlock('ghostkit/grid', image),
+						createBlock('ghostkit/grid-column', image),
+					]),
+					'text/html'
+				);
+			};
+
+			return {
+				elements: read(
+					'<video src="/a.mp4" onplay="play()"></video><svg onclick="open()"></svg>'
+				).querySelectorAll('video, [onclick]').length,
+				shape: read(
+					'<svg viewBox="0 0 9 9"><path d="M0 0h9"/></svg>'
+				).querySelectorAll('svg[viewBox] > path').length,
+				images: read(
+					'<div style="background-image: url(&quot;/a.png&quot;);"></div><img src="/a.jpg" srcset="/a.jpg 9w" alt="A &amp; B">'
+				).querySelectorAll(
+					'[style*="/a.png"] + img[srcset="/a.jpg 9w"][alt="A & B"]'
+				).length,
+			};
+		});
+
+		expect(elements).toBe(0);
+		expect(shape).toBe(3);
+		expect(images).toBe(3);
 	});
 });

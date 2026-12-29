@@ -2,6 +2,7 @@ import { useBlockProps } from '@wordpress/block-editor';
 import { applyFilters } from '@wordpress/hooks';
 import classnames from 'classnames/dedupe';
 
+import sanitizeIconHtml from '../../components/icon-picker/sanitize-icon-html';
 import { maybeDecode } from '../../utils/encode-decode';
 import metadata from './block.json';
 
@@ -25,9 +26,15 @@ export default function BlockSave(props) {
 		...props,
 	});
 
+	const shape = maybeDecode(svg);
 	const blockProps = useBlockProps.save({
 		className,
-		dangerouslySetInnerHTML: { __html: maybeDecode(svg) },
+		dangerouslySetInnerHTML: {
+			__html:
+				shape && !props.unfilteredIcons
+					? sanitizeIconHtml(shape)
+					: shape,
+		},
 	});
 
 	return <div {...blockProps} />;

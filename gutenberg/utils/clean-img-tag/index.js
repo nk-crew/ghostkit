@@ -1,3 +1,4 @@
+import sanitizeIconHtml from '../../components/icon-picker/sanitize-icon-html';
 import { maybeDecode } from '../encode-decode';
 
 const cache = {};
@@ -5,13 +6,16 @@ const cache = {};
 /**
  * Escape and fix string containing img tag.
  *
- * @param {string} str - string.
+ * @param {string}  str        - string.
+ * @param {boolean} unfiltered - only for deprecations, to recognize blocks saved before other tags were filtered.
  * @return {string} - escaped string.
  */
-export default function cleanImgTag(str) {
+export default function cleanImgTag(str, unfiltered = false) {
+	const key = `${unfiltered}${str}`;
+
 	// return cached string.
-	if (cache[str]) {
-		return cache[str];
+	if (cache[key]) {
+		return cache[key];
 	}
 
 	let result = str;
@@ -68,8 +72,12 @@ export default function cleanImgTag(str) {
 		return `<img ${safeAttributes}>`;
 	});
 
+	if (!unfiltered) {
+		result = sanitizeIconHtml(result);
+	}
+
 	// save to cache.
-	cache[str] = result;
+	cache[key] = result;
 
 	return result;
 }
