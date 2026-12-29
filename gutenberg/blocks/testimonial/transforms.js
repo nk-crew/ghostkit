@@ -1,4 +1,5 @@
 import { createBlock } from '@wordpress/blocks';
+import { escapeEditableHTML } from '@wordpress/escape-html';
 
 function isCitationBlock(block = {}) {
 	const { attributes = {}, name = '' } = block;
@@ -49,7 +50,7 @@ function getBlockContent(block = {}) {
 			typeof candidate.text === 'string' &&
 			candidate.text.trim()
 		) {
-			return candidate.text;
+			return escapeEditableHTML(candidate.text);
 		}
 
 		if (candidate !== undefined && candidate !== null) {
@@ -68,7 +69,7 @@ function getBlockContent(block = {}) {
 		const text = template.content.textContent || '';
 
 		if (text.trim()) {
-			return text.trim();
+			return escapeEditableHTML(text.trim());
 		}
 	}
 
@@ -99,7 +100,7 @@ function getParagraphContentsFromHTML(html = '') {
 
 	const text = template.content.textContent || '';
 
-	return text.trim() ? [text.trim()] : [];
+	return text.trim() ? [escapeEditableHTML(text.trim())] : [];
 }
 
 function getTransformData(attrs = {}, innerBlocks = []) {

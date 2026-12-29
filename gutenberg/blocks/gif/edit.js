@@ -14,6 +14,7 @@ import {
 	TextControl,
 } from '@wordpress/components';
 import { useState } from '@wordpress/element';
+import { escapeEditableHTML } from '@wordpress/escape-html';
 import { __ } from '@wordpress/i18n';
 import classnames from 'classnames/dedupe';
 
@@ -158,7 +159,7 @@ export default function BlockEdit(props) {
 		setAttributes({
 			url: images.original.url,
 			srcset: newSrcset,
-			caption: giphy.title,
+			caption: escapeEditableHTML(giphy.title),
 			alt: giphy.title,
 			width: parseInt(images.original.width, 10),
 			height: parseInt(images.original.height, 10),
