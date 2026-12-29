@@ -280,6 +280,37 @@ function printFonts(typographyData) {
 }
 
 /**
+ * Check that a value ends inside its own declaration, as `is_css_value()` does in PHP.
+ *
+ * @param {*}      value    - Checking value.
+ * @param {string} property - CSS property.
+ * @return {boolean} - True when it does.
+ */
+function isCssValue(value, property) {
+	if (
+		/[{}<"\\[\]\r\n\f]|\/\*/.test(value) ||
+		// The name of a font is printed in double quotes.
+		(property !== 'font-family' && /'/.test(value))
+	) {
+		return false;
+	}
+
+	let depth = 0;
+
+	for (const mark of String(value).match(/[();]/g) || []) {
+		if (mark === '(') {
+			depth += 1;
+		} else if (!depth) {
+			return false;
+		} else if (mark === ')') {
+			depth -= 1;
+		}
+	}
+
+	return !depth;
+}
+
+/**
  * The function gets the current typography for generated styles.
  *
  * @param {Object} typographyData           - Typography Data.
@@ -302,11 +333,11 @@ function getCurrentTypography(typographyData, typographyPrepeareStyles) {
 									conformityAttributes[propertyKey]
 								]
 							) &&
-							// These characters end a declaration, so no value has them.
-							!/[{};<]/.test(
+							isCssValue(
 								typographyData.ghostkit_typography[key][
 									conformityAttributes[propertyKey]
-								]
+								],
+								propertyKey
 							) &&
 							typeof typographyPrepeareStyles[key][
 								'style-properties'

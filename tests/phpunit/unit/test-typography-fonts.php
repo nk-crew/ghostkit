@@ -44,6 +44,60 @@ class GhostKitTypographyFontsTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A size is printed only when the declaration ends after it.
+	 *
+	 * @dataProvider data_sizes
+	 *
+	 * @param string $size     Font size.
+	 * @param bool   $is_valid Whether it is printed.
+	 */
+	public function test_size_ends_inside_its_declaration( $size, $is_valid ) {
+		update_option(
+			'ghostkit_typography',
+			array( 'ghostkit_typography' => wp_json_encode( array( 'body' => array( 'fontSize' => $size ) ) ) )
+		);
+
+		$styles = GhostKit_Typography::generate_typography_styles();
+
+		$this->assertSame( $is_valid, false !== strpos( $styles['front'], 'font-size: ' . $size . ';' ) );
+		$this->assertSame( $is_valid, '' !== $styles['front'] );
+	}
+
+	/**
+	 * Font sizes.
+	 *
+	 * @return array
+	 */
+	public function data_sizes() {
+		return array(
+			'unit'               => array( '1.5rem', true ),
+			'nested brackets'    => array( 'max(1rem, calc(1rem + (2vw - 1px)))', true ),
+			'semicolon in if()'  => array( 'if(media(min-width: 600px): 33px; else: 12px)', true ),
+			'missing bracket'    => array( 'calc(1rem + 2vw', false ),
+			'extra bracket'      => array( '1rem)', false ),
+			'escaped bracket'    => array( 'calc(1rem\\)', false ),
+			'start of a comment' => array( '1px/*', false ),
+			'semicolon'          => array( '1px;color:red', false ),
+			'line break'         => array( "1px\n", false ),
+		);
+	}
+
+	/**
+	 * A list in place of the font category loads no font and does not stop the page.
+	 */
+	public function test_font_category_of_another_type() {
+		update_option(
+			'ghostkit_typography',
+			array( 'ghostkit_typography' => '{"body":{"fontFamily":"Roboto","fontFamilyCategory":["google-fonts"],"fontWeight":"400"}}' )
+		);
+
+		$fonts = new GhostKit_Fonts();
+
+		$this->assertEmpty( $fonts->get_font_loader_list() );
+		$this->assertStringContainsString( 'font-family: "Roboto", sans-serif;', GhostKit_Typography::generate_typography_styles()['front'] );
+	}
+
+	/**
 	 * A palette color prints no markup in the global styles.
 	 */
 	public function test_palette_color_is_text() {

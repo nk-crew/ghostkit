@@ -196,7 +196,7 @@ class GhostKit_Fonts {
 		$fonts_list = $unique_fonts ? apply_filters( 'gkt_fonts_list', array() ) : array();
 
 		foreach ( $unique_fonts as $font ) {
-			if ( isset( $font['family'] ) && ! empty( $font['family'] ) && array_key_exists( $font['family'], $fonts_list ) ) {
+			if ( isset( $font['family'] ) && is_string( $font['family'] ) && array_key_exists( $font['family'], $fonts_list ) ) {
 				foreach ( $fonts_list[ $font['family'] ]['fonts'] as $find_font ) {
 					if ( $font['label'] === $find_font['name'] ) {
 						$weights  = array();

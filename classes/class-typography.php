@@ -187,6 +187,34 @@ class GhostKit_Typography {
 	}
 
 	/**
+	 * Check that a value ends inside its own declaration.
+	 *
+	 * @param mixed $value - Checking value.
+	 * @return bool
+	 */
+	private static function is_css_value( $value ) {
+		if ( ! is_scalar( $value ) || preg_match( '#[{}<"\\\\\[\]\r\n\f]|/\*#', $value ) ) {
+			return false;
+		}
+
+		$depth = 0;
+
+		preg_match_all( '/[();]/', $value, $marks );
+
+		foreach ( $marks[0] as $mark ) {
+			if ( '(' === $mark ) {
+				++$depth;
+			} elseif ( ! $depth ) {
+				return false;
+			} elseif ( ')' === $mark ) {
+				--$depth;
+			}
+		}
+
+		return ! $depth;
+	}
+
+	/**
 	 * Function for get Typography Values.
 	 *
 	 * @param object $typography_object - Current typography.
@@ -210,8 +238,7 @@ class GhostKit_Typography {
 					foreach ( $meta_typography_value as $typography_attribute_key => $typography_attribute ) {
 						if ( isset( $conformity_attributes[ $typography_attribute_key ] ) &&
 							self::is_exist( $typography_prepeare_styles[ $meta_typography_key ]['style-properties'], $conformity_attributes[ $typography_attribute_key ], 'isset' ) ) {
-							// These characters end a declaration, so no value has them.
-							if ( '' !== $typography_attribute && is_scalar( $typography_attribute ) && ! preg_match( '/[{};<]/', $typography_attribute ) ) {
+							if ( '' !== $typography_attribute && self::is_css_value( $typography_attribute ) ) {
 								$typography_prepeare_styles[ $meta_typography_key ]['style-properties'][ $conformity_attributes[ $typography_attribute_key ] ] = $typography_attribute;
 								if ( 'fontFamily' === $typography_attribute_key ) {
 										$typography_prepeare_styles[ $meta_typography_key ]['style-properties']['font-family-category'] = ( (array) $meta_typography_value )['fontFamilyCategory'] ?? '';
