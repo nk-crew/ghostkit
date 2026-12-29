@@ -2,7 +2,8 @@ import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 
 const TEST_GIST_URL = 'https://gist.github.com/fake-user/fake-gist';
 const TEST_GIST_FILE = 'example.php';
-const TEST_GIST_CAPTION = 'Example gist caption';
+const TEST_GIST_CAPTION =
+	'Example <a href="/docs/">gist</a> <a href="#notes">caption</a>';
 const TEST_GIST_STYLESHEET_PATH = '/ghostkit-test-gist.css';
 
 function trackRuntimeErrors(page) {
@@ -49,7 +50,7 @@ async function mockGistResponses(target, stylesheetUrl) {
 						<div class="gist-meta"><a href="#">view raw</a></div>
 					</div>
 				</div>
-			`,
+			`.trim(),
 			stylesheet: stylesheetUrl,
 		};
 
@@ -179,6 +180,12 @@ test.describe('gist block', () => {
 		);
 
 		await expect(relevantErrors).toEqual([]);
+		await expect(
+			editor.canvas.locator('.gist-simple-caption a[href="/docs/"]')
+		).toHaveText('gist');
+		await expect(
+			editor.canvas.locator('.gist-simple-caption a[href="#notes"]')
+		).toHaveText('caption');
 	});
 
 	test('gist block renders without load-css errors on frontend', async ({
@@ -242,5 +249,51 @@ test.describe('gist block', () => {
 		);
 
 		await expect(relevantErrors).toEqual([]);
+	});
+
+	test('gist caption keeps formatting, links and images', async ({
+		page,
+		requestUtils,
+	}) => {
+		const caption =
+			'<strong class="lead">Read</strong> <a href="https://example.org/">more</a> <button>now</button> <img src="/cat.png" alt="Cat" width="10"><p style="color: red"><q>One</q></p><ol start="3" type="a"><li>Two</li></ol>'
+				.replaceAll('"', '&quot;')
+				.replaceAll('<', '&lt;')
+				.replaceAll('>', '&gt;');
+		const { link } = await requestUtils.createPage({
+			title: 'Ghost Kit Gist caption',
+			status: 'publish',
+			content: `<!-- wp:ghostkit/gist -->
+<div class="wp-block-ghostkit-gist ghostkit-gist" data-url="${TEST_GIST_URL}?tab=1#file" data-file="a &amp; b.php" data-caption="${caption}" data-show-footer="true" data-show-line-numbers="true"></div>
+<!-- /wp:ghostkit/gist -->`,
+		});
+		let file;
+
+		await mockGistResponses(
+			page,
+			new URL(TEST_GIST_STYLESHEET_PATH, link).toString()
+		);
+		page.on('request', (request) => {
+			if (request.url().includes('fake-gist.json')) {
+				file = new URL(request.url()).searchParams.get('file');
+			}
+		});
+		await page.goto(link);
+
+		const row = page.locator('.gist-simple-caption');
+
+		await expect(row).toHaveText('Read more now OneTwo');
+		await expect(row.locator('p > q')).toHaveCSS('color', 'rgb(255, 0, 0)');
+		await expect(row.locator('ol[start="3"][type="a"] > li')).toHaveText(
+			'Two'
+		);
+		await expect(row.locator('strong.lead')).toHaveText('Read');
+		await expect(row.getByRole('link')).toHaveAttribute(
+			'href',
+			'https://example.org/'
+		);
+		await expect(row.getByAltText('Cat')).toHaveAttribute('width', '10');
+		await expect(row.locator('button')).toHaveCount(0);
+		expect(file).toBe('a & b.php');
 	});
 });

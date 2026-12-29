@@ -3,6 +3,8 @@ import { useEffect, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import $ from 'jquery';
 
+import getGistId from './get-gist-id';
+
 const cache = {};
 
 /**
@@ -23,15 +25,13 @@ export default function GistFilesSelect(props) {
 
 	// Mounted and updated
 	useEffect(() => {
-		let checkUrl = url;
+		const gistId = getGistId(url);
 
-		const match = /^https:\/\/gist.github.com?.+\/(.+)/g.exec(checkUrl);
-
-		if (match && typeof match[1] !== 'undefined') {
-			checkUrl = `https://gist.github.com/${match[1].split('#')[0]}.json`;
-		} else {
+		if (!gistId) {
 			return;
 		}
+
+		const checkUrl = `https://gist.github.com/${gistId}.json`;
 
 		// request the json version of this gist
 		$.ajax({
