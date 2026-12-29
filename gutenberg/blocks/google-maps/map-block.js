@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from '@wordpress/element';
 
+import getText from '../../utils/get-text';
 import { addMarker, InitGoogleMaps } from './gmaps-api';
 
 export default function MapBlock(props) {
@@ -67,7 +68,7 @@ export default function MapBlock(props) {
 				lat: markerData.lat,
 				lng: markerData.lng,
 				title: markerData.title,
-				description: markerData.infoWindowText,
+				description: getText(markerData.infoWindowText),
 				iconURL,
 				iconWidth,
 				iconHeight,

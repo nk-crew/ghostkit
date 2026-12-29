@@ -69,7 +69,8 @@ test.describe('saved blocks', () => {
 		await admin.createNewPost();
 
 		const { elements, text } = await page.evaluate(() => {
-			const { createBlock, serialize } = window.wp.blocks;
+			const { createBlock, serialize, switchToBlockType } =
+				window.wp.blocks;
 			const read = (blocks) =>
 				new DOMParser().parseFromString(serialize(blocks), 'text/html');
 			const video = { type: 'video', props: { children: ['Text'] } };
@@ -88,6 +89,14 @@ test.describe('saved blocks', () => {
 					...getBlocks(video),
 					createBlock('ghostkit/countdown', { units: [video] }),
 					createBlock('ghostkit/button-single', { tagName: 'video' }),
+					...switchToBlockType(
+						createBlock(
+							'ghostkit/tabs-v2',
+							{ tabsData: [{ slug: 'a', title: [video] }] },
+							[createBlock('ghostkit/tabs-tab-v2')]
+						),
+						'ghostkit/accordion'
+					),
 				]).querySelectorAll('video').length,
 				text: read(getBlocks('<em>Text</em>')).querySelectorAll('em')
 					.length,
