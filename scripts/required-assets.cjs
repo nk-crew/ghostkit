@@ -17,7 +17,6 @@ const assets = [
 	'assets/vendor/lottie-player/lottie-player.js',
 	'assets/vendor/luxon/build/global/luxon.min.js',
 	'assets/vendor/motion/dist/motion.min.js',
-	'assets/vendor/swiper-5-4-5/swiper.min.css',
 	'assets/vendor/swiper/swiper-bundle.min.css',
 	'assets/vendor/swiper/swiper-bundle.min.js',
 	'build/assets/js/main.asset.php',
