@@ -602,32 +602,38 @@ class GhostKit_Form_Block {
 	 * Template string with POST data.
 	 *
 	 * @param string $template - string for template.
+	 * @param bool   $is_html - whether the string is HTML, which shows the sent values as text.
 	 *
 	 * @return string
 	 */
-	public function template( $template ) {
+	public function template( $template, $is_html = false ) {
 		$all_fields = '';
+		$sanitize   = static function ( $value ) use ( $is_html ) {
+			$value = sanitize_textarea_field( wp_unslash( $value ) );
+
+			return $is_html ? esc_html( $value ) : $value;
+		};
 
         // phpcs:ignore
         foreach ( (array) $this->form_post_data as $name => $val ) {
 			if ( is_array( $val ) && isset( $val['value'] ) ) {
-				$sanitized_label = isset( $val['label'] ) ? sanitize_text_field( wp_unslash( $val['label'] ) ) : '';
+				$sanitized_label = isset( $val['label'] ) ? esc_html( sanitize_text_field( wp_unslash( $val['label'] ) ) ) : '';
 				$sanitized_val   = '';
 
 				if ( is_array( $val['value'] ) ) {
 					foreach ( $val['value'] as $val ) {
-						$sanitized_val .= '<li>' . sanitize_textarea_field( wp_unslash( $val ) ) . '</li>';
+						$sanitized_val .= '<li>' . $sanitize( $val ) . '</li>';
 					}
 					$sanitized_val = '<ul>' . $sanitized_val . '</ul>';
 				} else {
-					$sanitized_val = sanitize_textarea_field( wp_unslash( $val['value'] ) );
+					$sanitized_val = $sanitize( $val['value'] );
 
 					// Name field support.
 					if ( isset( $val['middle'] ) ) {
-						$sanitized_val .= ' ' . sanitize_textarea_field( wp_unslash( $val['middle'] ) );
+						$sanitized_val .= ' ' . $sanitize( $val['middle'] );
 					}
 					if ( isset( $val['last'] ) ) {
-						$sanitized_val .= ' ' . sanitize_textarea_field( wp_unslash( $val['last'] ) );
+						$sanitized_val .= ' ' . $sanitize( $val['last'] );
 					}
 				}
 
@@ -658,7 +664,7 @@ class GhostKit_Form_Block {
 		// Template all attributes.
 		foreach ( $attributes as $k => $attr ) {
 			if ( is_string( $attr ) ) {
-				$attributes[ $k ] = $this->template( $attr );
+				$attributes[ $k ] = $this->template( $attr, 'mailMessage' === $k );
 			}
 		}
 

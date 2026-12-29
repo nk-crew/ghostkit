@@ -110,10 +110,36 @@ class GhostKitFormTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'ghostkit-alert-form-success', $html );
 		$this->assertCount( 1, $this->mails );
 		$this->assertStringContainsString( 'visitor@example.org', $this->mails[0]['message'] );
-		$this->assertStringContainsString( '<strong>Your "work" email</strong>', $this->mails[0]['message'] );
-		$this->assertStringContainsString( "It's 0", $this->mails[0]['message'] );
+		$this->assertStringContainsString( '<strong>Your &quot;work&quot; email</strong>', $this->mails[0]['message'] );
+		$this->assertStringContainsString( "It's 0", html_entity_decode( $this->mails[0]['message'] ) );
 		$this->assertStringNotContainsString( 'Changed label', $this->mails[0]['message'] );
 		$this->assertContains( 'Reply-To: visitor@example.org', $this->mails[0]['headers'] );
+	}
+
+	/**
+	 * The mail shows the sent values as text, and keeps the markup of the author.
+	 */
+	public function test_mail_shows_values_as_text() {
+		$options = '<!-- wp:ghostkit/form-field-checkbox {"slug":"items","label":"Items"} /-->';
+
+		$this->submit(
+			array(
+				'field_email' => array( 'value' => 'visitor@example.org' ),
+				'field_text'  => array( 'value' => "Tom & \"Ann\": < b >1 < 2< /b >\nSecond line" ),
+				'items'       => array( 'value' => array( '< i >One< /i >' ) ),
+			),
+			self::FIELDS . $options,
+			array( 'mailMessage' => '<h2>New</h2>{field_text}<hr>{all_fields}' )
+		);
+
+		$message = $this->mails[0]['message'];
+
+		$this->assertStringContainsString( '<h2>New</h2>', $message );
+		$this->assertStringContainsString( 'visitor@example.org', $message );
+		$this->assertDoesNotMatchRegularExpression( '/<(b|i)>/', $message );
+		$this->assertStringContainsString( 'Tom & "Ann": < b >1 < 2< /b >', html_entity_decode( $message ) );
+		$this->assertStringContainsString( '<li>&lt; i &gt;One', $message );
+		$this->assertMatchesRegularExpression( '#<br ?/?>\s*Second line</p>#', $message );
 	}
 
 	/**
