@@ -26,11 +26,5 @@ export default function EditorStyles(props) {
 		return resultStyles;
 	}, [styles]);
 
-	return (
-		<style
-			dangerouslySetInnerHTML={{
-				__html: renderStyles,
-			}}
-		/>
-	);
+	return <style>{renderStyles}</style>;
 }
