@@ -158,7 +158,7 @@ export default function BlockEdit(props) {
 		setAttributes({
 			url: images.original.url,
 			srcset: newSrcset,
-			caption: giphy.title,
+			caption: escapeHTML(giphy.title),
 			alt: giphy.title,
 			width: parseInt(images.original.width, 10),
 			height: parseInt(images.original.height, 10),

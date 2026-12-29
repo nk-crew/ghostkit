@@ -12,6 +12,7 @@ import {
 	useRef,
 	useState,
 } from '@wordpress/element';
+import { escapeHTML } from '@wordpress/escape-html';
 import { applyFilters } from '@wordpress/hooks';
 import { __ } from '@wordpress/i18n';
 import classnames from 'classnames/dedupe';
@@ -49,7 +50,7 @@ function getFeatureValues(value = '') {
 
 	const fallbackItems = parseFeatureHtml(value)
 		.split(/\r?\n/)
-		.map((line) => line.trim())
+		.map((line) => escapeHTML(line.trim()))
 		.filter(Boolean);
 
 	return fallbackItems.length ? fallbackItems : [''];
