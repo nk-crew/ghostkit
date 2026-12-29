@@ -142,6 +142,12 @@ class StylesParseTest extends WP_UnitTestCase {
 					'ghostkitCustomCSS' => str_repeat( 'selector{color:red}', 2000 ),
 				),
 			),
+			'custom CSS that is a list' => array(
+				array(
+					'ghostkitId'        => 'a',
+					'ghostkitCustomCSS' => array( 'selector{color:red}' ),
+				),
+			),
 		);
 	}
 

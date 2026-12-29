@@ -35,7 +35,7 @@ class GhostKit_Deprecated_Extension_Custom_CSS {
 
 		$id = $attributes['ghostkit']['id'] ?? $attributes['ghostkitId'] ?? '';
 
-		if ( $id && ! empty( $attributes['ghostkitCustomCSS'] ) ) {
+		if ( $id && ! empty( $attributes['ghostkitCustomCSS'] ) && is_string( $attributes['ghostkitCustomCSS'] ) ) {
 			$selector   = '.ghostkit-custom-' . $id;
 			$custom_css = ghostkit_decode( $attributes['ghostkitCustomCSS'] );
 
