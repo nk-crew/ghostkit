@@ -78,7 +78,25 @@ class GhostKitTypographyFontsTest extends WP_UnitTestCase {
 			'escaped bracket'    => array( 'calc(1rem\\)', false ),
 			'start of a comment' => array( '1px/*', false ),
 			'semicolon'          => array( '1px;color:red', false ),
+			'ampersand'          => array( '1px&color:red', false ),
+			'quote'              => array( "1px' color:red", false ),
+			'address'            => array( 'url(a(b);color:red;c:d)', false ),
 			'line break'         => array( "1px\n", false ),
+		);
+	}
+
+	/**
+	 * The name of a font can have any signs, and a weight is checked the way it is printed.
+	 */
+	public function test_font_name_and_weight() {
+		update_option(
+			'ghostkit_typography',
+			array( 'ghostkit_typography' => '{"body":{"fontFamily":"Font (Beta; [1]","fontWeight":"400/i*"},"buttons":{"fontFamily":"Font\\\\","fontWeight":"700i"}}' )
+		);
+
+		$this->assertSame(
+			'body{font-family: "Font (Beta; [1]", sans-serif;}.wp-block-button, .ghostkit-button, .entry .entry-content .wp-block-button .wp-block-button__link{font-style: italic;font-weight: 700;}',
+			GhostKit_Typography::generate_typography_styles()['front']
 		);
 	}
 

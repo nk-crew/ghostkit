@@ -287,17 +287,31 @@ function printFonts(typographyData) {
  * @return {boolean} - True when it does.
  */
 function isCssValue(value, property) {
+	if (typeof value === 'object') {
+		return false;
+	}
+
+	// The editor prints the name of a font without quotes.
+	if (property === 'font-family') {
+		return !/['"\\{}[\]()<>;/]/.test(value);
+	}
+
+	// The mark of an italic weight is removed before the weight is printed.
+	const text =
+		property === 'font-weight'
+			? String(value).replaceAll('i', '')
+			: String(value);
+
 	if (
-		/[{}<"\\[\]\r\n\f]|\/\*/.test(value) ||
-		// The name of a font is printed in double quotes.
-		(property !== 'font-family' && /'/.test(value))
+		!/^[\w\u0080-\uffff .,%!+*/():;-]*$/.test(text) ||
+		/\/\*|url\(/i.test(text)
 	) {
 		return false;
 	}
 
 	let depth = 0;
 
-	for (const mark of String(value).match(/[();]/g) || []) {
+	for (const mark of text.match(/[();]/g) || []) {
 		if (mark === '(') {
 			depth += 1;
 		} else if (!depth) {
@@ -439,10 +453,11 @@ function printStyles(typographyData) {
 									propertyKey !== 'font-family-category'
 								) {
 									if (propertyKey === 'font-weight') {
-										let fontWeight =
+										let fontWeight = String(
 											typographyPrepeareStyles[key][
 												'style-properties'
-											][propertyKey];
+											][propertyKey]
+										);
 										if (fontWeight.indexOf('i') > 0) {
 											fontWeight = fontWeight.replace(
 												/i/g,

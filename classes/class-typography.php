@@ -189,11 +189,26 @@ class GhostKit_Typography {
 	/**
 	 * Check that a value ends inside its own declaration.
 	 *
-	 * @param mixed $value - Checking value.
+	 * @param mixed  $value    - Checking value.
+	 * @param string $property - Key of the typography setting.
 	 * @return bool
 	 */
-	private static function is_css_value( $value ) {
-		if ( ! is_scalar( $value ) || preg_match( '#[{}<"\\\\\[\]\r\n\f]|/\*#', $value ) ) {
+	private static function is_css_value( $value, $property ) {
+		if ( ! is_scalar( $value ) ) {
+			return false;
+		}
+
+		// The name of a font is printed as an escaped string.
+		if ( 'fontFamily' === $property ) {
+			return ! preg_match( '/[\\\\\r\n\f]/', $value );
+		}
+
+		// The mark of an italic weight is removed before the weight is printed.
+		if ( 'fontWeight' === $property ) {
+			$value = str_replace( 'i', '', $value );
+		}
+
+		if ( ! preg_match( '~^[\w\x80-\xff .,%!+*/():;-]*\z~', $value ) || preg_match( '~/\*|url\(~i', $value ) ) {
 			return false;
 		}
 
@@ -238,7 +253,7 @@ class GhostKit_Typography {
 					foreach ( $meta_typography_value as $typography_attribute_key => $typography_attribute ) {
 						if ( isset( $conformity_attributes[ $typography_attribute_key ] ) &&
 							self::is_exist( $typography_prepeare_styles[ $meta_typography_key ]['style-properties'], $conformity_attributes[ $typography_attribute_key ], 'isset' ) ) {
-							if ( '' !== $typography_attribute && self::is_css_value( $typography_attribute ) ) {
+							if ( '' !== $typography_attribute && self::is_css_value( $typography_attribute, $typography_attribute_key ) ) {
 								$typography_prepeare_styles[ $meta_typography_key ]['style-properties'][ $conformity_attributes[ $typography_attribute_key ] ] = $typography_attribute;
 								if ( 'fontFamily' === $typography_attribute_key ) {
 										$typography_prepeare_styles[ $meta_typography_key ]['style-properties']['font-family-category'] = ( (array) $meta_typography_value )['fontFamilyCategory'] ?? '';
