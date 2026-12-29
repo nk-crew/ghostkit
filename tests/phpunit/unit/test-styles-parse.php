@@ -90,7 +90,7 @@ class StylesParseTest extends WP_UnitTestCase {
 			)
 		);
 
-		$this->assertLessThan( 100000, strlen( $css ) );
+		$this->assertLessThan( 500000, strlen( $css ) );
 	}
 
 	/**
@@ -101,7 +101,7 @@ class StylesParseTest extends WP_UnitTestCase {
 	public function data_repeated_selectors() {
 		$styles = array( 'color' => 'red' );
 
-		for ( $i = 0; $i < 5; $i++ ) {
+		for ( $i = 0; $i < 6; $i++ ) {
 			$styles = array( '%26%26%26%26%26%26%26%26%26%26' => $styles );
 		}
 
@@ -120,12 +120,26 @@ class StylesParseTest extends WP_UnitTestCase {
 					'ghostkitStyles' => array( '.a' => $styles ),
 				),
 			),
+			'many nested styles'       => array(
+				array(
+					'ghostkit' => array(
+						'id'     => 'a',
+						'styles' => array( str_repeat( 'a', 5000 ) => array_fill_keys( str_split( implode( '', range( 1000, 1199 ) ), 4 ), array( 'color' => 'red' ) ) ),
+					),
+				),
+			),
 			'custom CSS'               => array(
 				array(
 					'ghostkit' => array(
-						'id'     => str_repeat( 'a', 10000 ),
-						'styles' => array( 'custom' => str_repeat( 'selector{color:red}', 100 ) ),
+						'id'     => str_repeat( 'a', 1000 ),
+						'styles' => array( 'custom' => str_repeat( 'selector{color:red}', 2000 ) ),
 					),
+				),
+			),
+			'custom CSS before 3.1'    => array(
+				array(
+					'ghostkitId'        => str_repeat( 'a', 1000 ),
+					'ghostkitCustomCSS' => str_repeat( 'selector{color:red}', 2000 ),
 				),
 			),
 		);

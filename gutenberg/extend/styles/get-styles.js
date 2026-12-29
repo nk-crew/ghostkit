@@ -36,9 +36,18 @@ const cssPropsWithPixels = [
 	'outline-width',
 ];
 
-// The same limits as in `index.php`.
-const MAX_SELECTOR_LENGTH = 2000;
-const MAX_CUSTOM_CSS_LENGTH = 1000000;
+// Most text that repeated selectors can add to the CSS of one block, as in `index.php`.
+const MAX_SELECTORS_LENGTH = 200000;
+
+function addSelectors(length, selectors) {
+	if (selectors.length + length > MAX_SELECTORS_LENGTH) {
+		return false;
+	}
+
+	selectors.length += length;
+
+	return true;
+}
 
 /**
  * Get styles from object.
@@ -46,12 +55,14 @@ const MAX_CUSTOM_CSS_LENGTH = 1000000;
  * @param {Object}  data     - styles data.
  * @param {string}  selector - current styles selector (useful for nested styles).
  * @param {boolean} shouldEscape - escape strings to save in database.
+ * @param {Object}  selectors - length of the selectors the block has added so far.
  * @return {string} - ready to use styles string.
  */
 export default function getStyles(
 	data = {},
 	selector = '',
-	shouldEscape = true
+	shouldEscape = true,
+	selectors = { length: 0 }
 ) {
 	const result = {};
 	let resultCSS = '';
@@ -60,6 +71,14 @@ export default function getStyles(
 	Object.keys(data).forEach((key) => {
 		// object values.
 		if (data[key] !== null && typeof data[key] === 'object') {
+			const repeats = Math.max(1, key.split('&').length - 1);
+
+			if (
+				!addSelectors(key.length + repeats * selector.length, selectors)
+			) {
+				return;
+			}
+
 			// media for different screens
 			if (/^media_/.test(key)) {
 				resultCSS += `${
@@ -67,7 +86,8 @@ export default function getStyles(
 				}@media #{ghostkitvar:${key}} { ${getStyles(
 					data[key],
 					selector,
-					shouldEscape
+					shouldEscape,
+					selectors
 				)} }`;
 
 				// @supports css
@@ -75,25 +95,22 @@ export default function getStyles(
 				resultCSS += `${resultCSS ? ' ' : ''}${key} { ${getStyles(
 					data[key],
 					selector,
-					shouldEscape
+					shouldEscape,
+					selectors
 				)} }`;
 
 				// nested selectors.
 			} else {
-				const repeats = Math.max(1, key.split('&').length - 1);
-
-				if (
-					key.length + selector.length * repeats >
-					MAX_SELECTOR_LENGTH
-				) {
-					return;
-				}
-
 				let nestedSelector = selector;
 
 				if (nestedSelector) {
 					if (key.indexOf('&') !== -1) {
-						nestedSelector = key.replace(/&/g, nestedSelector);
+						const parentSelector = nestedSelector;
+
+						nestedSelector = key.replace(
+							/&/g,
+							() => parentSelector
+						);
 					} else {
 						nestedSelector = `${nestedSelector} ${key}`;
 					}
@@ -103,7 +120,12 @@ export default function getStyles(
 
 				resultCSS +=
 					(resultCSS ? ' ' : '') +
-					getStyles(data[key], nestedSelector, shouldEscape);
+					getStyles(
+						data[key],
+						nestedSelector,
+						shouldEscape,
+						selectors
+					);
 			}
 
 			// style properties and values.
@@ -132,7 +154,7 @@ export default function getStyles(
 					const customCSS = maybeDecode(propValue);
 					const repeats = customCSS.split('selector').length - 1;
 
-					if (selector.length * repeats > MAX_CUSTOM_CSS_LENGTH) {
+					if (!addSelectors(repeats * selector.length, selectors)) {
 						return;
 					}
 
@@ -142,7 +164,10 @@ export default function getStyles(
 						result.custom += ' ';
 					}
 
-					result.custom += customCSS.replace(/selector/g, selector);
+					result.custom += customCSS.replace(
+						/selector/g,
+						() => selector
+					);
 				}
 
 				// Prepare styles from props.

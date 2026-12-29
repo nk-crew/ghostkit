@@ -36,11 +36,18 @@ class GhostKit_Deprecated_Extension_Custom_CSS {
 		$id = $attributes['ghostkit']['id'] ?? $attributes['ghostkitId'] ?? '';
 
 		if ( $id && ! empty( $attributes['ghostkitCustomCSS'] ) ) {
+			$selector   = '.ghostkit-custom-' . $id;
+			$custom_css = ghostkit_decode( $attributes['ghostkitCustomCSS'] );
+
+			if ( ! GhostKit_Extension_Styles::add_selectors( substr_count( $custom_css, 'selector' ) * strlen( $selector ) ) ) {
+				return $blocks_css;
+			}
+
 			if ( ! empty( $blocks_css ) ) {
 				$blocks_css .= ' ';
 			}
 
-			$blocks_css .= str_replace( 'selector', '.ghostkit-custom-' . $id, ghostkit_decode( $attributes['ghostkitCustomCSS'] ) );
+			$blocks_css .= str_replace( 'selector', $selector, $custom_css );
 		}
 
 		return $blocks_css;
