@@ -72,4 +72,72 @@ class StylesParseTest extends WP_UnitTestCase {
 			ghostkit()->replace_vars( apply_filters( 'gkt_block_custom_styles', '', $block ) )
 		);
 	}
+
+	/**
+	 * Nested styles that repeat the parent selector stay in proportion to what is saved.
+	 *
+	 * @dataProvider data_repeated_selectors
+	 *
+	 * @param array $attrs Block attributes.
+	 */
+	public function test_repeated_selectors_stay_small( $attrs ) {
+		$css = apply_filters(
+			'gkt_block_custom_styles',
+			'',
+			array(
+				'blockName' => 'core/paragraph',
+				'attrs'     => $attrs,
+			)
+		);
+
+		$this->assertLessThan( 100000, strlen( $css ) );
+	}
+
+	/**
+	 * Block attributes with a selector repeated many times.
+	 *
+	 * @return array
+	 */
+	public function data_repeated_selectors() {
+		$styles = array( 'color' => 'red' );
+
+		for ( $i = 0; $i < 5; $i++ ) {
+			$styles = array( '%26%26%26%26%26%26%26%26%26%26' => $styles );
+		}
+
+		return array(
+			'nested styles'            => array(
+				array(
+					'ghostkit' => array(
+						'id'     => 'a',
+						'styles' => $styles,
+					),
+				),
+			),
+			'nested styles before 3.1' => array(
+				array(
+					'ghostkitId'     => 'a',
+					'ghostkitStyles' => array( '.a' => $styles ),
+				),
+			),
+			'custom CSS'               => array(
+				array(
+					'ghostkit' => array(
+						'id'     => str_repeat( 'a', 10000 ),
+						'styles' => array( 'custom' => str_repeat( 'selector{color:red}', 100 ) ),
+					),
+				),
+			),
+		);
+	}
+
+	/**
+	 * A nested style can repeat the parent selector.
+	 */
+	public function test_nested_styles_repeat_the_parent_selector() {
+		$this->assertSame(
+			'.a:hover, .a:focus { color: red; }',
+			GhostKit_Extension_Styles::parse( array( '.a' => array( '&:hover, &:focus' => array( 'color' => 'red' ) ) ) )
+		);
+	}
 }

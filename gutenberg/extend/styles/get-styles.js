@@ -36,6 +36,10 @@ const cssPropsWithPixels = [
 	'outline-width',
 ];
 
+// The same limits as in `index.php`.
+const MAX_SELECTOR_LENGTH = 2000;
+const MAX_CUSTOM_CSS_LENGTH = 1000000;
+
 /**
  * Get styles from object.
  *
@@ -76,6 +80,15 @@ export default function getStyles(
 
 				// nested selectors.
 			} else {
+				const repeats = Math.max(1, key.split('&').length - 1);
+
+				if (
+					key.length + selector.length * repeats >
+					MAX_SELECTOR_LENGTH
+				) {
+					return;
+				}
+
 				let nestedSelector = selector;
 
 				if (nestedSelector) {
@@ -116,16 +129,20 @@ export default function getStyles(
 					propValue !== '' &&
 					selector
 				) {
+					const customCSS = maybeDecode(propValue);
+					const repeats = customCSS.split('selector').length - 1;
+
+					if (selector.length * repeats > MAX_CUSTOM_CSS_LENGTH) {
+						return;
+					}
+
 					if (!result.custom) {
 						result.custom = '';
 					} else {
 						result.custom += ' ';
 					}
 
-					result.custom += `${maybeDecode(propValue).replace(
-						/selector/g,
-						selector
-					)}`;
+					result.custom += customCSS.replace(/selector/g, selector);
 				}
 
 				// Prepare styles from props.

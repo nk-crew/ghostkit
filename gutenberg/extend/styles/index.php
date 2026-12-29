@@ -21,6 +21,16 @@ class GhostKit_Extension_Styles {
 	private static $css_props_with_pixels = array( 'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width', 'border-width', 'border-bottom-left-radius', 'border-bottom-right-radius', 'border-top-left-radius', 'border-top-right-radius', 'border-radius', 'bottom', 'top', 'left', 'right', 'font-size', 'height', 'width', 'min-height', 'min-width', 'max-height', 'max-width', 'margin-left', 'margin-right', 'margin-top', 'margin-bottom', 'margin', 'padding-left', 'padding-right', 'padding-top', 'padding-bottom', 'padding', 'outline-width' );
 
 	/**
+	 * Longest selector that nested styles can build. Each `&` repeats the parent selector.
+	 */
+	const MAX_SELECTOR_LENGTH = 2000;
+
+	/**
+	 * Most text that the selector can add to the custom CSS of a block.
+	 */
+	const MAX_CUSTOM_CSS_LENGTH = 1000000;
+
+	/**
 	 * GhostKit_Extension_Styles constructor.
 	 */
 	public static function init() {
@@ -142,6 +152,10 @@ class GhostKit_Extension_Styles {
 
 					// nested selectors.
 				} else {
+					if ( strlen( $k ) + strlen( $selector ) * max( 1, substr_count( $k, '&' ) ) > self::MAX_SELECTOR_LENGTH ) {
+						continue;
+					}
+
 					$nested_selector = $selector;
 
 					if ( $nested_selector ) {
@@ -176,13 +190,19 @@ class GhostKit_Extension_Styles {
 				// Prepare custom styles as text.
 				if ( $is_custom ) {
 					if ( ! empty( $prop_value ) && '' !== $prop_value && $selector ) {
+						$custom_css = ghostkit_decode( $prop_value );
+
+						if ( substr_count( $custom_css, 'selector' ) * strlen( $selector ) > self::MAX_CUSTOM_CSS_LENGTH ) {
+							continue;
+						}
+
 						if ( ! isset( $result['custom'] ) ) {
 							$result['custom'] = '';
 						} else {
 							$result['custom'] .= ' ';
 						}
 
-						$result['custom'] .= str_replace( 'selector', $selector, ghostkit_decode( $prop_value ) );
+						$result['custom'] .= str_replace( 'selector', $selector, $custom_css );
 					}
 
 					// Prepare styles from props.
