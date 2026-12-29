@@ -21,6 +21,11 @@ class GhostKit_Extension_Styles {
 	private static $css_props_with_pixels = array( 'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width', 'border-width', 'border-bottom-left-radius', 'border-bottom-right-radius', 'border-top-left-radius', 'border-top-right-radius', 'border-radius', 'bottom', 'top', 'left', 'right', 'font-size', 'height', 'width', 'min-height', 'min-width', 'max-height', 'max-width', 'margin-left', 'margin-right', 'margin-top', 'margin-bottom', 'margin', 'padding-left', 'padding-right', 'padding-top', 'padding-bottom', 'padding', 'outline-width' );
 
 	/**
+	 * Most text that repeated selectors can add to the CSS of one block. Styles above it are left out.
+	 */
+	const MAX_SELECTORS_LENGTH = 200000;
+
+	/**
 	 * GhostKit_Extension_Styles constructor.
 	 */
 	public static function init() {
@@ -110,15 +115,34 @@ class GhostKit_Extension_Styles {
 	}
 
 	/**
+	 * Count text that repeated selectors add to the CSS of a block.
+	 *
+	 * @param int $length - length of the new text.
+	 * @param int $selectors_length - length so far.
+	 *
+	 * @return boolean - whether the text still fits.
+	 */
+	public static function add_selectors( $length, &$selectors_length = 0 ) {
+		if ( $selectors_length + $length > self::MAX_SELECTORS_LENGTH ) {
+			return false;
+		}
+
+		$selectors_length += $length;
+
+		return true;
+	}
+
+	/**
 	 * Parse styles from block attribute.
 	 *
 	 * @param array   $data - styles data.
 	 * @param string  $selector - current styles selector (useful for nested styles).
 	 * @param boolean $escape - escape strings to save in database.
+	 * @param int     $selectors_length - length of the selectors the block has added so far.
 	 *
 	 * @return string - ready to use styles string.
 	 */
-	public static function parse( $data = array(), $selector = '', $escape = true ) {
+	public static function parse( $data = array(), $selector = '', $escape = true, &$selectors_length = 0 ) {
 		$result     = array();
 		$result_css = '';
 
@@ -126,18 +150,24 @@ class GhostKit_Extension_Styles {
 		foreach ( $data as $k => $val ) {
 			// array values.
 			if ( is_array( $val ) ) {
+				$repeats = max( 1, substr_count( $k, '&' ) );
+
+				if ( ! self::add_selectors( strlen( $k ) + $repeats * strlen( $selector ), $selectors_length ) ) {
+					continue;
+				}
+
 				// media for different screens.
 				if ( strpos( $k, 'media_' ) === 0 ) {
 					$result_css .= $result_css ? ' ' : '';
 					$result_css .= '@media #{ghostkitvar:' . $k . '} {';
-					$result_css .= ' ' . self::parse( $val, $selector, $escape );
+					$result_css .= ' ' . self::parse( $val, $selector, $escape, $selectors_length );
 					$result_css .= ' }';
 
 					// @supports css.
 				} elseif ( strpos( $k, '@supports' ) === 0 ) {
 					$result_css .= $result_css ? ' ' : '';
 					$result_css .= $k . ' {';
-					$result_css .= ' ' . self::parse( $val, $selector, $escape );
+					$result_css .= ' ' . self::parse( $val, $selector, $escape, $selectors_length );
 					$result_css .= ' }';
 
 					// nested selectors.
@@ -154,7 +184,7 @@ class GhostKit_Extension_Styles {
 						$nested_selector = $k;
 					}
 
-					$result_css .= ( $result_css ? ' ' : '' ) . self::parse( $val, $nested_selector, $escape );
+					$result_css .= ( $result_css ? ' ' : '' ) . self::parse( $val, $nested_selector, $escape, $selectors_length );
 				}
 
 				// style properties and values.
@@ -176,13 +206,19 @@ class GhostKit_Extension_Styles {
 				// Prepare custom styles as text.
 				if ( $is_custom ) {
 					if ( ! empty( $prop_value ) && '' !== $prop_value && $selector ) {
+						$custom_css = ghostkit_decode( $prop_value );
+
+						if ( ! self::add_selectors( substr_count( $custom_css, 'selector' ) * strlen( $selector ), $selectors_length ) ) {
+							continue;
+						}
+
 						if ( ! isset( $result['custom'] ) ) {
 							$result['custom'] = '';
 						} else {
 							$result['custom'] .= ' ';
 						}
 
-						$result['custom'] .= str_replace( 'selector', $selector, ghostkit_decode( $prop_value ) );
+						$result['custom'] .= str_replace( 'selector', $selector, $custom_css );
 					}
 
 					// Prepare styles from props.
