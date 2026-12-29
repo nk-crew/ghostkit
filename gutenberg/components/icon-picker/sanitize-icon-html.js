@@ -1,7 +1,40 @@
 const HTML_TAGS = new Set(['span', 'i']);
 
-// The icon field takes any HTML, so saved icons can be images and text too.
-const SAVED_HTML_TAGS = new Set(['img', 'div', 'b', 'strong', 'em']);
+// The icon field takes any HTML, so a saved icon can be text and images, not
+// only an icon font element. These carry no script, and a link is checked below.
+const SAVED_HTML_TAGS = new Set([
+	'a',
+	'abbr',
+	'b',
+	'bdi',
+	'bdo',
+	'br',
+	'cite',
+	'code',
+	'data',
+	'dfn',
+	'div',
+	'em',
+	'figcaption',
+	'figure',
+	'img',
+	'kbd',
+	'mark',
+	'p',
+	'picture',
+	'q',
+	's',
+	'samp',
+	'small',
+	'source',
+	'strong',
+	'sub',
+	'sup',
+	'time',
+	'u',
+	'var',
+	'wbr',
+]);
 
 const SVG_TAGS = new Set([
 	'svg',

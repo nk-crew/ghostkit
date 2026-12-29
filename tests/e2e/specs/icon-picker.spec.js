@@ -463,7 +463,7 @@ test.describe('icon picker', () => {
 	}) => {
 		await admin.createNewPost({ showWelcomeGuide: false });
 
-		const { old, saved } = await page.evaluate(() => {
+		const { old, html, saved } = await page.evaluate(() => {
 			const { createBlock, getBlockTypes, parse, serialize } =
 				window.wp.blocks;
 			const read = (content) =>
@@ -475,19 +475,33 @@ test.describe('icon picker', () => {
 			const icon = getSvg(
 				'<metadata>Made in an editor</metadata><style>circle { fill: red }</style><a href="https://example.com/"><circle cx="12" cy="12" r="8"><animate attributeName="r" values="4;8" dur="1s"/></circle></a><image href="data:image/png;base64,AAAA" width="8" height="8"/>'
 			);
-			const [block] = parse(
-				`<!-- wp:ghostkit/icon {"icon":"${encodeURIComponent(icon)}"} -->\n<div class="wp-block-ghostkit-icon ghostkit-icon"><div class="ghostkit-icon-inner">${icon}</div></div>\n<!-- /wp:ghostkit/icon -->`
-			);
+			const parseIcon = (markup) =>
+				parse(
+					`<!-- wp:ghostkit/icon {"icon":"${encodeURIComponent(markup)}"} -->\n<div class="wp-block-ghostkit-icon ghostkit-icon"><div class="ghostkit-icon-inner">${markup}</div></div>\n<!-- /wp:ghostkit/icon -->`
+				)[0];
+			const parts = (markup) =>
+				[
+					...read(markup).querySelectorAll('.ghostkit-icon-inner *'),
+				].map(({ localName }) => localName);
+
+			const [block] = [parseIcon(icon)];
 			const resaved = serialize(block);
 
+			// An icon made of ordinary HTML: a linked icon font, text and an image.
+			const html =
+				'<a href="https://example.com/"><i class="fa fa-star"></i></a> CO<sub>2</sub> <small>x</small> <picture><img src="https://example.com/i.png" alt="" width="8" height="8"></picture>';
+			const htmlBlock = parseIcon(html);
+			const htmlResaved = serialize(htmlBlock);
+
 			const values = {
-				'other element': '<p>Text</p>',
+				'script element': '<script>window.evil = 1</script>',
 				'handler in an icon': getSvg(
-					'<circle r="8" onclick="open()"/>'
+					'<circle r="8" onclick="window.evil = 1"/>'
 				),
 				'attributes of the page':
-					'<body class="other" onclick="open()">',
-				'unclosed element': '<span></span><p onclick="open()"',
+					'<body class="other" onload="window.evil = 1">',
+				'unclosed element':
+					'<span></span><iframe onload="window.evil = 1"',
 				'unclosed comment': '<span></span><!--',
 			};
 			const names = [
@@ -527,8 +541,9 @@ test.describe('icon picker', () => {
 						);
 
 						result[`${name}, ${label}`] = {
-							other: doc.querySelectorAll('p, .other, [onclick]')
-								.length,
+							other: doc.querySelectorAll(
+								'script, iframe, .other, [onclick], [onload]'
+							).length,
 							// The content after the block is still there.
 							footer: doc.querySelectorAll('body > footer')
 								.length,
@@ -540,11 +555,13 @@ test.describe('icon picker', () => {
 				old: {
 					valid: block.isValid,
 					validAgain: parse(resaved)[0].isValid,
-					parts: [
-						...read(resaved).querySelectorAll(
-							'.ghostkit-icon-inner *'
-						),
-					].map(({ localName }) => localName),
+					parts: parts(resaved),
+				},
+				html: {
+					valid: htmlBlock.isValid,
+					validAgain: parse(htmlResaved)[0].isValid,
+					parts: parts(htmlResaved),
+					hasCo2: /CO<sub>2<\/sub>/.test(htmlResaved),
 				},
 				saved: result,
 			};
@@ -554,6 +571,13 @@ test.describe('icon picker', () => {
 			valid: true,
 			validAgain: true,
 			parts: ['svg', 'style', 'a', 'circle', 'animate', 'image'],
+		});
+		// Ordinary text, link and image icons keep all their parts.
+		expect(html).toEqual({
+			valid: true,
+			validAgain: true,
+			parts: ['a', 'i', 'sub', 'small', 'picture', 'img'],
+			hasCo2: true,
 		});
 		// Eight blocks with five values each.
 		expect(Object.keys(saved).length).toBeGreaterThanOrEqual(40);
