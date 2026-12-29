@@ -6,6 +6,9 @@ on:
     tags:
       - "v*"
 
+permissions:
+  contents: read
+
 jobs:
   changelog:
     uses: ./.github/workflows/changelog.yml
@@ -26,6 +29,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       # Built from this tag and verified by the build job in the unit tests.
       - name: Download the release archive
@@ -46,7 +51,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends subversion
 
       - name: WordPress Plugin Deploy
-        uses: 10up/action-wordpress-plugin-deploy@stable
+        uses: 10up/action-wordpress-plugin-deploy@54bd289b8525fd23a5c365ec369185f2966529c2 # 2.3.0
         env:
           SLUG: ghostkit
           BUILD_DIR: dist-zip/ghostkit/

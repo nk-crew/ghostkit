@@ -9,6 +9,9 @@ on:
       - readme.txt
       - .wordpress-org/**
 
+permissions:
+  contents: read
+
 jobs:
   changelog:
     uses: ./.github/workflows/changelog.yml
@@ -49,7 +52,7 @@ jobs:
 
       - name: WordPress.org plugin asset/readme update
         if: steps.published.outputs.ready == 'true'
-        uses: nk-crew/action-wordpress-plugin-asset-update@develop
+        uses: nk-crew/action-wordpress-plugin-asset-update@95aed36ec045a7d4dd5fcc645825c7398387c6d1 # develop, 2024-03-14
         env:
           SLUG: ghostkit
           IGNORE_OTHER_FILES: "true"
