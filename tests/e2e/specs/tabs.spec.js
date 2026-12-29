@@ -93,6 +93,28 @@ test.describe('Tabs transition', () => {
 		await expect(modern.getByText('Second content')).toBeVisible();
 	});
 
+	test('the URL hash opens a tab with a quote in its name', async ({
+		requestUtils,
+		page,
+	}) => {
+		const post = await requestUtils.createPost({
+			title: 'Saved Ghost Kit tabs with quotes',
+			content: savedTabs('gkt').replace(
+				/data-tab="gkt-(\d)"/g,
+				'data-tab="gkt-&quot;$1&quot;"'
+			),
+			status: 'publish',
+		});
+
+		await page.goto(`${post.link}#gkt-%222%22`);
+		await expect(page.getByText('Second content')).toBeVisible();
+
+		await page.evaluate(() => {
+			window.location.hash = 'gkt-"1"';
+		});
+		await expect(page.getByText('First content')).toBeVisible();
+	});
+
 	test('keeps the inserter and Accordion transforms across WordPress versions', async ({
 		page,
 		admin,

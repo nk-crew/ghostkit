@@ -23,32 +23,29 @@ function getTabByName($tabs, tabName) {
 	const tabNameEncoded = maybeDecode(tabName);
 
 	let $button = $tabs.querySelector(
-		`:scope > .ghostkit-tabs-buttons > [data-tab="${tabNameEncoded}"]`
+		`:scope > .ghostkit-tabs-buttons > [data-tab="${CSS.escape(tabNameEncoded)}"]`
 	);
 
 	// Legacy tab name.
 	if (!$button) {
 		$button = $tabs.querySelector(
-			`:scope > .ghostkit-tabs-buttons > [href="#${tabNameEncoded}"]`
+			`:scope > .ghostkit-tabs-buttons > [href="#${CSS.escape(tabNameEncoded)}"]`
 		);
 	}
 	if (!$button) {
 		$button = $tabs.querySelector(
-			`:scope > .ghostkit-tabs-buttons > [href="${tabNameEncoded}"]`
+			`:scope > .ghostkit-tabs-buttons > [href="${CSS.escape(tabNameEncoded)}"]`
 		);
 	}
 	if (!$button) {
 		$button = $tabs.querySelector(
-			`:scope > .ghostkit-tabs-buttons > [href="#tab-${tabNameEncoded}"]`
+			`:scope > .ghostkit-tabs-buttons > [href="#tab-${CSS.escape(tabNameEncoded)}"]`
 		);
 	}
 
 	const $tab = $button
 		? $tabs.querySelector(
-				`:scope > .ghostkit-tabs-content > [data-tab="${tabNameEncoded.replace(
-					/^#/,
-					''
-				)}"]`
+				`:scope > .ghostkit-tabs-content > [data-tab="${CSS.escape(tabNameEncoded.replace(/^#/, ''))}"]`
 			)
 		: null;
 

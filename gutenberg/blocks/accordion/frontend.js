@@ -209,13 +209,13 @@ events.on(document, 'init.blocks.gkt', () => {
 				const pageHashEncoded = maybeDecode(pageHash);
 
 				let $activeAccordion = $this.querySelector(
-					`:scope > [data-accordion="${pageHashEncoded.replace('#', '')}"]:not(.ghostkit-accordion-item-active) > .ghostkit-accordion-item-heading > button`
+					`:scope > [data-accordion="${CSS.escape(pageHashEncoded.replace('#', ''))}"]:not(.ghostkit-accordion-item-active) > .ghostkit-accordion-item-heading > button`
 				);
 
 				// Legacy.
 				if (!$activeAccordion) {
 					$activeAccordion = $this.querySelector(
-						`:scope > :not(.ghostkit-accordion-item-active) > .ghostkit-accordion-item-heading > [href="${pageHashEncoded}"]`
+						`:scope > :not(.ghostkit-accordion-item-active) > .ghostkit-accordion-item-heading > [href="${CSS.escape(pageHashEncoded)}"]`
 					);
 				}
 
@@ -260,8 +260,8 @@ const handlerActivateItem = () => {
 	// Activate accordion item.
 	document
 		.querySelectorAll(
-			`.ghostkit-accordion-ready > [data-accordion="${pageHashEncoded.replace('#', '')}"]:not(.ghostkit-accordion-item-active) > .ghostkit-accordion-item-heading > button,
-			.ghostkit-accordion-ready > :not(.ghostkit-accordion-item-active) > .ghostkit-accordion-item-heading > [href="${pageHashEncoded}"]`
+			`.ghostkit-accordion-ready > [data-accordion="${CSS.escape(pageHashEncoded.replace('#', ''))}"]:not(.ghostkit-accordion-item-active) > .ghostkit-accordion-item-heading > button,
+			.ghostkit-accordion-ready > :not(.ghostkit-accordion-item-active) > .ghostkit-accordion-item-heading > [href="${CSS.escape(pageHashEncoded)}"]`
 		)
 		.forEach(($this) => {
 			toggleAccordionItem($this, ANIMATION_SPEED);
