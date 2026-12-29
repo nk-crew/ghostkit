@@ -25,6 +25,133 @@ class GhostKitTypographyFontsTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A value that is not a CSS value is left out, and the others stay.
+	 */
+	public function test_values_stay_inside_their_declarations() {
+		update_option(
+			'ghostkit_typography',
+			array( 'ghostkit_typography' => '{"body":{"fontSize":"1px}p{margin:9px","lineHeight":"calc(1em + 2px)"},"headings":{"fontWeight":["700"],"letterSpacing":"0.1em"},"h1":{"fontSize":"clamp(1rem, 2vw, 3rem)"}}' )
+		);
+
+		$styles = GhostKit_Typography::generate_typography_styles();
+
+		foreach ( $styles as $css ) {
+			$this->assertStringNotContainsString( 'margin', $css );
+			$this->assertStringContainsString( 'line-height: calc(1em + 2px);', $css );
+			$this->assertStringContainsString( 'letter-spacing: 0.1em;', $css );
+			$this->assertStringContainsString( 'font-size: clamp(1rem, 2vw, 3rem);', $css );
+		}
+	}
+
+	/**
+	 * A size is printed only when the declaration ends after it.
+	 *
+	 * @dataProvider data_sizes
+	 *
+	 * @param string $size     Font size.
+	 * @param bool   $is_valid Whether it is printed.
+	 * @param string $printed  Printed value, when it is not the same.
+	 */
+	public function test_size_ends_inside_its_declaration( $size, $is_valid, $printed = null ) {
+		update_option(
+			'ghostkit_typography',
+			array( 'ghostkit_typography' => wp_json_encode( array( 'body' => array( 'fontSize' => $size ) ) ) )
+		);
+
+		$styles = GhostKit_Typography::generate_typography_styles();
+
+		$this->assertSame( $is_valid, false !== strpos( $styles['front'], '{font-size: ' . ( $printed ?? $size ) . ';}' ) );
+		$this->assertSame( $is_valid, '' !== $styles['front'] );
+	}
+
+	/**
+	 * Font sizes.
+	 *
+	 * @return array
+	 */
+	public function data_sizes() {
+		return array(
+			'unit'               => array( '1.5rem', true ),
+			'nested brackets'    => array( 'max(1rem, calc(1rem + (2vw - 1px)))', true ),
+			'semicolon in if()'  => array( 'if(media(min-width: 600px): 33px; else: 12px)', true ),
+			'color in if()'      => array( 'if(style(--a: #fff): 40px; else: 20px)', true ),
+			'semicolon at end'   => array( '16px;', true, '16px' ),
+			'spaces around'      => array( "\n\t 16px ; \r\n", true, '16px' ),
+			'line break inside'  => array( "clamp(1rem,\n\t2vw, 3rem)", true ),
+			'only a semicolon'   => array( ' ; ', false ),
+			'missing bracket'    => array( 'calc(1rem + 2vw', false ),
+			'extra bracket'      => array( '1rem)', false ),
+			'escaped bracket'    => array( 'calc(1rem\\)', false ),
+			'start of a comment' => array( '1px/*', false ),
+			'text after the end' => array( '16px; color: red', true, '16px' ),
+			'ampersand'          => array( '1px&color:red', false ),
+			'quote'              => array( "1px' color:red", false ),
+			'address'            => array( 'url(a(b);color:red;c:d)', false ),
+		);
+	}
+
+	/**
+	 * The name of a font can have any signs, and a weight is checked the way it is printed.
+	 */
+	public function test_font_name_and_weight() {
+		update_option(
+			'ghostkit_typography',
+			array( 'ghostkit_typography' => '{"body":{"fontFamily":"Font (Beta; [1]","fontWeight":"400/i*"},"buttons":{"fontFamily":"Font\\\\","fontWeight":"700i"}}' )
+		);
+
+		$this->assertSame(
+			'body{font-family: "Font (Beta; [1]", sans-serif;}.wp-block-button, .ghostkit-button, .entry .entry-content .wp-block-button .wp-block-button__link{font-style: italic;font-weight: 700;}',
+			GhostKit_Typography::generate_typography_styles()['front']
+		);
+	}
+
+	/**
+	 * A list in place of the font category loads no font and does not stop the page.
+	 */
+	public function test_font_category_of_another_type() {
+		update_option(
+			'ghostkit_typography',
+			array( 'ghostkit_typography' => '{"body":{"fontFamily":"Roboto","fontFamilyCategory":["google-fonts"],"fontWeight":"400"}}' )
+		);
+
+		$fonts = new GhostKit_Fonts();
+
+		$this->assertEmpty( $fonts->get_font_loader_list() );
+		$this->assertStringContainsString( 'font-family: "Roboto", sans-serif;', GhostKit_Typography::generate_typography_styles()['front'] );
+	}
+
+	/**
+	 * A palette color prints no markup in the global styles.
+	 */
+	public function test_palette_color_is_text() {
+		update_option(
+			'ghostkit_color_palette',
+			array(
+				array(
+					'slug'  => 'brand',
+					'name'  => 'Brand',
+					'color' => 'rgba(1, 2, 3, 0.5)',
+				),
+				array(
+					'slug'  => 'other',
+					'name'  => 'Other',
+					'color' => 'red</style><b>',
+				),
+			)
+		);
+		( new GhostKit_Color_Palette_Plugin() )->add_palette();
+		wp_clean_theme_json_cache();
+
+		$css = wp_get_global_stylesheet( array( 'variables' ) );
+
+		remove_theme_support( 'editor-color-palette' );
+		wp_clean_theme_json_cache();
+
+		$this->assertStringContainsString( '--wp--preset--color--brand: rgba(1, 2, 3, 0.5);', $css );
+		$this->assertStringNotContainsString( '<', $css );
+	}
+
+	/**
 	 * Valid WordPress presets are offered once the current theme has font families.
 	 */
 	public function test_native_presets_match_core_css_when_available() {

@@ -97,7 +97,7 @@ function getCurrentFonts(typographyData, currentFonts, overrides) {
 							typographyData.ghostkit_typography[typography];
 						const fontWeights = [];
 						if (isExist(fontWeight)) {
-							fontWeight = fontWeight.replace(/i/g, '');
+							fontWeight = String(fontWeight).replace(/i/g, '');
 							if (
 								fontWeight !== '600' &&
 								fontWeight !== '700' &&
@@ -280,6 +280,60 @@ function printFonts(typographyData) {
 }
 
 /**
+ * Get a value that ends inside its own declaration, as `get_css_value()` does in PHP.
+ *
+ * @param {*}      value    - Saved value.
+ * @param {string} property - CSS property.
+ * @return {string} - Value to print, empty when it is not such a value.
+ */
+function getCssValue(value, property) {
+	if (!isExist(value) || typeof value === 'object') {
+		return '';
+	}
+
+	// The editor prints the name of a font without quotes.
+	if (property === 'font-family') {
+		return /['"\\{}[\]()<>;/]/.test(value) ? '' : String(value);
+	}
+
+	let text = String(value);
+	let depth = 0;
+
+	for (const { 0: mark, index } of text.matchAll(/[();]/g)) {
+		if (mark === '(') {
+			depth += 1;
+		} else if (mark === ')') {
+			depth -= 1;
+		} else if (!depth) {
+			// The declaration ends here.
+			text = text.slice(0, index);
+			break;
+		}
+
+		if (depth < 0) {
+			return '';
+		}
+	}
+
+	// Unlike trim(), this keeps a non-breaking space, which is not a space in CSS.
+	[, text = ''] = text.match(/^[ \t\r\n\f]*(.*[^ \t\r\n\f])?/s);
+
+	// The mark of an italic weight is removed before the weight is printed.
+	const printed =
+		property === 'font-weight' ? text.replaceAll('i', '') : text;
+
+	if (
+		depth ||
+		!/^[\w\u0080-\uffff \t\r\n\f.,%#=!+*/():;-]*$/.test(printed) ||
+		/\/\*|url\(/i.test(printed)
+	) {
+		return '';
+	}
+
+	return text;
+}
+
+/**
  * The function gets the current typography for generated styles.
  *
  * @param {Object} typographyData           - Typography Data.
@@ -295,23 +349,23 @@ function getCurrentTypography(typographyData, typographyPrepeareStyles) {
 					isExist(typographyPrepeareStyles[key])
 				) {
 					Object.keys(conformityAttributes).forEach((propertyKey) => {
+						const value = getCssValue(
+							typographyData.ghostkit_typography[key][
+								conformityAttributes[propertyKey]
+							],
+							propertyKey
+						);
+
 						if (
 							propertyKey !== 'font-family-category' &&
-							isExist(
-								typographyData.ghostkit_typography[key][
-									conformityAttributes[propertyKey]
-								]
-							) &&
+							value !== '' &&
 							typeof typographyPrepeareStyles[key][
 								'style-properties'
 							][propertyKey] !== 'undefined'
 						) {
 							typographyPrepeareStyles[key]['style-properties'][
 								propertyKey
-							] =
-								typographyData.ghostkit_typography[key][
-									conformityAttributes[propertyKey]
-								];
+							] = value;
 							if (propertyKey === 'font-family') {
 								typographyPrepeareStyles[key][
 									'style-properties'
@@ -402,10 +456,11 @@ function printStyles(typographyData) {
 									propertyKey !== 'font-family-category'
 								) {
 									if (propertyKey === 'font-weight') {
-										let fontWeight =
+										let fontWeight = String(
 											typographyPrepeareStyles[key][
 												'style-properties'
-											][propertyKey];
+											][propertyKey]
+										);
 										if (fontWeight.indexOf('i') > 0) {
 											fontWeight = fontWeight.replace(
 												/i/g,

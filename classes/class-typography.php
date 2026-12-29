@@ -187,6 +187,55 @@ class GhostKit_Typography {
 	}
 
 	/**
+	 * Get a value that ends inside its own declaration.
+	 *
+	 * @param mixed  $value    - Saved value.
+	 * @param string $property - Key of the typography setting.
+	 * @return string - Value to print, empty when it is not such a value.
+	 */
+	private static function get_css_value( $value, $property ) {
+		if ( ! is_scalar( $value ) ) {
+			return '';
+		}
+
+		// The name of a font is printed as an escaped string.
+		if ( 'fontFamily' === $property ) {
+			return preg_match( '/[\\\\\r\n\f]/', $value ) ? '' : (string) $value;
+		}
+
+		$depth = 0;
+
+		preg_match_all( '/[();]/', $value, $marks, PREG_OFFSET_CAPTURE );
+
+		foreach ( $marks[0] as list( $mark, $offset ) ) {
+			if ( '(' === $mark ) {
+				++$depth;
+			} elseif ( ')' === $mark ) {
+				--$depth;
+			} elseif ( ! $depth ) {
+				// The declaration ends here.
+				$value = substr( $value, 0, $offset );
+				break;
+			}
+
+			if ( $depth < 0 ) {
+				return '';
+			}
+		}
+
+		$value = trim( $value, " \t\r\n\f" );
+
+		// The mark of an italic weight is removed before the weight is printed.
+		$printed = 'fontWeight' === $property ? str_replace( 'i', '', $value ) : $value;
+
+		if ( $depth || ! preg_match( '~^[\w\x80-\xff \t\r\n\f.,%#=!+*/():;-]*\z~', $printed ) || preg_match( '~/\*|url\(~i', $printed ) ) {
+			return '';
+		}
+
+		return $value;
+	}
+
+	/**
 	 * Function for get Typography Values.
 	 *
 	 * @param object $typography_object - Current typography.
@@ -210,6 +259,8 @@ class GhostKit_Typography {
 					foreach ( $meta_typography_value as $typography_attribute_key => $typography_attribute ) {
 						if ( isset( $conformity_attributes[ $typography_attribute_key ] ) &&
 							self::is_exist( $typography_prepeare_styles[ $meta_typography_key ]['style-properties'], $conformity_attributes[ $typography_attribute_key ], 'isset' ) ) {
+							$typography_attribute = self::get_css_value( $typography_attribute, $typography_attribute_key );
+
 							if ( '' !== $typography_attribute ) {
 								$typography_prepeare_styles[ $meta_typography_key ]['style-properties'][ $conformity_attributes[ $typography_attribute_key ] ] = $typography_attribute;
 								if ( 'fontFamily' === $typography_attribute_key ) {
