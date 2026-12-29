@@ -72,6 +72,21 @@ class GhostKit_Form_Field_Attributes {
 	}
 
 	/**
+	 * Get the options of a field without values of another type.
+	 *
+	 * The block schema accepts an empty string as an option.
+	 *
+	 * @param array $attributes - block attributes.
+	 *
+	 * @return array
+	 */
+	public static function get_options( $attributes ) {
+		$options = $attributes['options'] ?? array();
+
+		return is_array( $options ) ? array_filter( $options, 'is_array' ) : array();
+	}
+
+	/**
 	 * Prepare attributes string for fields.
 	 *
 	 * @param array $attributes attributes list.

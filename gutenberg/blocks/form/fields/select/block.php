@@ -58,16 +58,12 @@ class GhostKit_Form_Field_Select_Block {
 	public function block_render( $attributes ) {
 		$attributes = array_merge(
 			array(
-				'options'  => array(),
 				'multiple' => false,
 			),
 			$attributes
 		);
 
-		$options = $attributes['options'];
-		if ( ! is_array( $options ) ) {
-			$options = array();
-		}
+		$options = GhostKit_Form_Field_Attributes::get_options( $attributes );
 
 		// Add null option.
 		if ( ! $attributes['multiple'] ) {
