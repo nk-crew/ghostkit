@@ -95,6 +95,27 @@ test.describe('form', () => {
 		});
 	});
 
+	test('sends a form with a block inside that prints another form ID', async ({
+		page,
+		requestUtils,
+	}) => {
+		const { link } = await requestUtils.createPost({
+			title: 'Form',
+			status: 'publish',
+			content:
+				'<!-- wp:ghostkit/form {"mailAllow":false} --><!-- wp:html --><input type="hidden" name="ghostkit_form_id" value="gkt_form_other" /><!-- /wp:html --><!-- wp:ghostkit/form-field-email {"slug":"field_email","label":"Email","required":true} /--><!-- wp:html --><button>Send</button><!-- /wp:html --><!-- /wp:ghostkit/form -->',
+		});
+
+		await page.goto(link);
+		await page
+			.getByRole('textbox', { name: /^Email/ })
+			.fill('visitor@example.org');
+		await page.getByRole('button', { name: 'Send' }).click();
+		await expect(
+			page.locator('.ghostkit-alert-form-success')
+		).toBeVisible();
+	});
+
 	test.describe('reCAPTCHA settings', () => {
 		let editorUser;
 

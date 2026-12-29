@@ -132,7 +132,10 @@ async function refreshNonce($form) {
 		throw new Error('No nonce.');
 	}
 
-	const formId = $form.querySelector('[name="ghostkit_form_id"]').value;
+	// The form prints its own ID after the inner blocks.
+	const formId = [
+		...$form.querySelectorAll('[name="ghostkit_form_id"]'),
+	].pop().value;
 
 	$form.querySelector(`[name="__${formId}"]`).value = data;
 }

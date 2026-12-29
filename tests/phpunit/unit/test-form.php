@@ -386,6 +386,66 @@ class GhostKitFormTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The form sends to the page it is on, also when the address has extra slashes.
+	 *
+	 * @dataProvider data_addresses
+	 *
+	 * @param string $request  Requested address.
+	 * @param string $expected Address of the form.
+	 */
+	public function test_form_sends_to_its_page( $request, $expected ) {
+		$previous               = $_SERVER['REQUEST_URI'];
+		$_SERVER['REQUEST_URI'] = $request;
+		$html                   = do_blocks( '<!-- wp:ghostkit/form -->' . self::FIELDS . '<!-- /wp:ghostkit/form -->' );
+		$_SERVER['REQUEST_URI'] = $previous;
+
+		$processor = new WP_HTML_Tag_Processor( $html );
+		$processor->next_tag( 'form' );
+
+		$this->assertSame( $expected, strstr( $processor->get_attribute( 'action' ), '#', true ) );
+	}
+
+	/**
+	 * Requested addresses.
+	 *
+	 * @return array
+	 */
+	public function data_addresses() {
+		return array(
+			'page'              => array( '/contact/?a=1&b=2', '/contact/?a=1&b=2' ),
+			'slashes inside'    => array( '/a//b/', '/a//b/' ),
+			'two slashes'       => array( '//example.org/contact/', '/example.org/contact/' ),
+			'removed character' => array( '/%0a/example.org/', '/example.org/' ),
+		);
+	}
+
+	/**
+	 * A form takes the data sent with its own ID, also when a block inside prints another one.
+	 */
+	public function test_form_reads_its_own_id() {
+		$other = '<input type="hidden" name="ghostkit_form_id" value="gkt_form_other" />';
+		$html  = $this->submit( array( 'field_email' => array( 'value' => 'visitor@example.org' ) ) );
+		$this->assertStringContainsString( 'ghostkit-alert-form-success', $html );
+
+		$form          = WP_Block_Type_Registry::get_instance()->get_registered( 'ghostkit/form' )->render_callback[0];
+		$form->form_id = 0;
+		$_POST         = wp_slash(
+			array(
+				'ghostkit_form_id' => 'gkt_form_other',
+				'__gkt_form_other' => wp_create_nonce( 'ghostkit_form' ),
+				'field_email'      => array( 'value' => 'visitor@example.org' ),
+			)
+		);
+		$form->get_post_data();
+		$this->mails = array();
+
+		$html = do_blocks( '<!-- wp:ghostkit/form -->' . $other . self::FIELDS . '<!-- /wp:ghostkit/form -->' );
+
+		$this->assertStringContainsString( '<form', $html );
+		$this->assertSame( array(), $this->mails );
+	}
+
+	/**
 	 * Two forms with the same fields have different field ids, and each label points to its field.
 	 */
 	public function test_field_ids_are_unique() {
