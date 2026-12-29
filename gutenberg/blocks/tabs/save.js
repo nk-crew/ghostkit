@@ -1,5 +1,6 @@
 import classnames from 'classnames/dedupe';
 
+import getText from '../../utils/get-text';
 import metadata from './block.json';
 
 const { name } = metadata;
@@ -72,7 +73,7 @@ export default function BlockSave(props) {
 							tabActive === tabData.slug ? 'true' : false
 						}
 						key={`tab_button_${tabData.slug}`}
-						value={tabData.title}
+						value={getText(tabData.title)}
 					/>
 				))}
 			</div>

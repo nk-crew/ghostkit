@@ -2,6 +2,8 @@ import { createBlock, getBlockType, hasBlockSupport } from '@wordpress/blocks';
 import { select } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 
+import getText from '../../utils/get-text';
+
 const nativeAccordionBlocks = [
 	'core/accordion',
 	'core/accordion-item',
@@ -155,7 +157,7 @@ export default {
 							'ghostkit/accordion-item',
 							{
 								heading: tabsData[i]
-									? tabsData[i].title
+									? getText(tabsData[i].title)
 									: __('Accordion Item', 'ghostkit'),
 								active: tabsData[i]
 									? tabsData[i].slug === tabActive

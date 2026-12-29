@@ -61,4 +61,49 @@ test.describe('saved blocks', () => {
 			);
 		}
 	});
+
+	test('blocks print no elements from values that should be text', async ({
+		admin,
+		page,
+	}) => {
+		await admin.createNewPost();
+
+		const { elements, text } = await page.evaluate(() => {
+			const { createBlock, serialize, switchToBlockType } =
+				window.wp.blocks;
+			const read = (blocks) =>
+				new DOMParser().parseFromString(serialize(blocks), 'text/html');
+			const video = { type: 'video', props: { children: ['Text'] } };
+			const getBlocks = (value) => [
+				createBlock('ghostkit/tabs-v2', {
+					tabsData: [{ slug: 'a', title: value }],
+				}),
+				createBlock('ghostkit/google-maps', {
+					markers: [{ infoWindowText: value }],
+				}),
+			];
+
+			return {
+				elements: read([
+					...getBlocks([video]),
+					...getBlocks(video),
+					createBlock('ghostkit/countdown', { units: [video] }),
+					createBlock('ghostkit/button-single', { tagName: 'video' }),
+					...switchToBlockType(
+						createBlock(
+							'ghostkit/tabs-v2',
+							{ tabsData: [{ slug: 'a', title: [video] }] },
+							[createBlock('ghostkit/tabs-tab-v2')]
+						),
+						'ghostkit/accordion'
+					),
+				]).querySelectorAll('video').length,
+				text: read(getBlocks('<em>Text</em>')).querySelectorAll('em')
+					.length,
+			};
+		});
+
+		expect(elements).toBe(0);
+		expect(text).toBe(2);
+	});
 });

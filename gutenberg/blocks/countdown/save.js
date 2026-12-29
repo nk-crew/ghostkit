@@ -2,6 +2,7 @@ import { useBlockProps, useInnerBlocksProps } from '@wordpress/block-editor';
 import { applyFilters } from '@wordpress/hooks';
 import classnames from 'classnames/dedupe';
 
+import getText from '../../utils/get-text';
 import metadata from './block.json';
 
 const { name } = metadata;
@@ -33,7 +34,7 @@ export default function BlockSave(props) {
 
 	return (
 		<div {...blockProps}>
-			{units.map((unitName) => (
+			{units.map(getText).map((unitName) => (
 				<div
 					key={unitName}
 					className={classnames(

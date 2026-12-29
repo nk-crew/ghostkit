@@ -3,6 +3,7 @@ import classnames from 'classnames/dedupe';
 import ColorPicker from '../../components/color-picker';
 import DateTimePicker from '../../components/date-time-picker';
 import RangeControl from '../../components/range-control';
+import getText from '../../utils/get-text';
 import countDownApi from './api';
 import { TIMEZONELESS_FORMAT } from './constants';
 
@@ -272,7 +273,7 @@ export default function BlockEdit(props) {
 				</ToolbarGroup>
 			</BlockControls>
 			<div {...blockProps}>
-				{units.map((unitName) => {
+				{units.map(getText).map((unitName) => {
 					let formattedUnit = false;
 
 					if (dateData && typeof dateData[unitName] !== 'undefined') {

@@ -30,6 +30,7 @@ import ImagePicker from '../../components/image-picker';
 import RangeControl from '../../components/range-control';
 import { maybeDecode, maybeEncode } from '../../utils/encode-decode';
 import getIcon from '../../utils/get-icon';
+import getText from '../../utils/get-text';
 import { ReactComponent as IconMarker } from './icons/marker.svg';
 import MapBlock from './map-block';
 import styles from './map-styles';
@@ -168,7 +169,7 @@ function MarkerSettings(props) {
 				id="ghostkit-google-maps-marker-content-info-window-text"
 			>
 				<RichText
-					value={infoWindowText}
+					value={getText(infoWindowText)}
 					placeholder={__('Write text…', 'ghostkit')}
 					onChange={(val) => {
 						onChange({ infoWindowText: val });

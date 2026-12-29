@@ -4,6 +4,7 @@ import classnames from 'classnames/dedupe';
 
 import IconPicker from '../../components/icon-picker';
 import metadata from './block.json';
+import { TAGS } from './save';
 
 const { name } = metadata;
 
@@ -153,7 +154,7 @@ export default [
 				);
 			}
 
-			const Tag = tagName || (url ? 'a' : 'span');
+			const Tag = TAGS.includes(tagName) ? tagName : url ? 'a' : 'span';
 
 			const blockProps = useBlockProps.save({
 				className,

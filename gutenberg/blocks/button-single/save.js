@@ -7,6 +7,9 @@ import metadata from './block.json';
 
 const { name } = metadata;
 
+// Elements that a button can be.
+export const TAGS = ['a', 'button', 'div', 'span'];
+
 /**
  * Block Save Class.
  *
@@ -71,7 +74,7 @@ export default function BlockSave(props) {
 		);
 	}
 
-	const Tag = tagName || (url ? 'a' : 'span');
+	const Tag = TAGS.includes(tagName) ? tagName : url ? 'a' : 'span';
 
 	const blockProps = useBlockProps.save({
 		className,
