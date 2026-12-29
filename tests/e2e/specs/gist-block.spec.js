@@ -251,7 +251,8 @@ test.describe('gist block', () => {
 		const caption =
 			'<strong class="lead">Read</strong> <a href="https://example.org/">more</a> <button>now</button> <img src="/cat.png" alt="Cat" width="10">'
 				.replaceAll('"', '&quot;')
-				.replaceAll('<', '&lt;');
+				.replaceAll('<', '&lt;')
+				.replaceAll('>', '&gt;');
 		const { link } = await requestUtils.createPage({
 			title: 'Ghost Kit Gist caption',
 			status: 'publish',
