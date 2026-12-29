@@ -63,4 +63,42 @@ test.describe('editor style alias', () => {
 
 		await expect(displayValue).not.toBe('none');
 	});
+
+	test('styles of a block stay text in any parent element', async ({
+		admin,
+		editor,
+	}) => {
+		await admin.createNewPost({ showWelcomeGuide: false });
+
+		for (const tagName of ['div', 'math']) {
+			await editor.insertBlock({
+				name: 'core/group',
+				attributes: { tagName },
+				innerBlocks: [
+					{
+						name: 'core/paragraph',
+						attributes: {
+							content: tagName,
+							ghostkit: {
+								id: `Z1${tagName}`,
+								styles: {
+									color: 'rgb(1, 2, 3)',
+									custom: 'selector::after{content:"<i>x</i>"}',
+								},
+							},
+						},
+					},
+				],
+			});
+		}
+
+		await expect(editor.canvas.getByText('div', { exact: true })).toHaveCSS(
+			'color',
+			'rgb(1, 2, 3)'
+		);
+		await expect(editor.canvas.locator('math style')).toHaveText(
+			/content:"<i>x<\/i>"/
+		);
+		await expect(editor.canvas.locator('style *')).toHaveCount(0);
+	});
 });
