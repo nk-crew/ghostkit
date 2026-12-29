@@ -46,9 +46,9 @@ class GhostKit_Color_Palette_Plugin {
 
 			foreach ( $colors as $color ) {
 				$custom_palette[] = array(
-					'color' => $color['color'],
+					'color' => esc_attr( $color['color'] ),
 					'name'  => $color['name'],
-					'slug'  => $color['slug'],
+					'slug'  => esc_attr( $color['slug'] ),
 				);
 			}
 

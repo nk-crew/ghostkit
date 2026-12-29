@@ -25,6 +25,56 @@ class GhostKitTypographyFontsTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A value that is not a CSS value is left out, and the others stay.
+	 */
+	public function test_values_stay_inside_their_declarations() {
+		update_option(
+			'ghostkit_typography',
+			array( 'ghostkit_typography' => '{"body":{"fontSize":"1px}p{margin:9px","lineHeight":"calc(1em + 2px)"},"headings":{"fontWeight":["700"],"letterSpacing":"0.1em"},"h1":{"fontSize":"clamp(1rem, 2vw, 3rem)"}}' )
+		);
+
+		$styles = GhostKit_Typography::generate_typography_styles();
+
+		foreach ( $styles as $css ) {
+			$this->assertStringNotContainsString( 'margin', $css );
+			$this->assertStringContainsString( 'line-height: calc(1em + 2px);', $css );
+			$this->assertStringContainsString( 'letter-spacing: 0.1em;', $css );
+			$this->assertStringContainsString( 'font-size: clamp(1rem, 2vw, 3rem);', $css );
+		}
+	}
+
+	/**
+	 * A palette color prints no markup in the global styles.
+	 */
+	public function test_palette_color_is_text() {
+		update_option(
+			'ghostkit_color_palette',
+			array(
+				array(
+					'slug'  => 'brand',
+					'name'  => 'Brand',
+					'color' => 'rgba(1, 2, 3, 0.5)',
+				),
+				array(
+					'slug'  => 'other',
+					'name'  => 'Other',
+					'color' => 'red</style><b>',
+				),
+			)
+		);
+		( new GhostKit_Color_Palette_Plugin() )->add_palette();
+		wp_clean_theme_json_cache();
+
+		$css = wp_get_global_stylesheet( array( 'variables' ) );
+
+		remove_theme_support( 'editor-color-palette' );
+		wp_clean_theme_json_cache();
+
+		$this->assertStringContainsString( '--wp--preset--color--brand: rgba(1, 2, 3, 0.5);', $css );
+		$this->assertStringNotContainsString( '<', $css );
+	}
+
+	/**
 	 * Valid WordPress presets are offered once the current theme has font families.
 	 */
 	public function test_native_presets_match_core_css_when_available() {

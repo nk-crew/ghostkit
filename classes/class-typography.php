@@ -210,7 +210,8 @@ class GhostKit_Typography {
 					foreach ( $meta_typography_value as $typography_attribute_key => $typography_attribute ) {
 						if ( isset( $conformity_attributes[ $typography_attribute_key ] ) &&
 							self::is_exist( $typography_prepeare_styles[ $meta_typography_key ]['style-properties'], $conformity_attributes[ $typography_attribute_key ], 'isset' ) ) {
-							if ( '' !== $typography_attribute ) {
+							// These characters end a declaration, so no value has them.
+							if ( '' !== $typography_attribute && is_scalar( $typography_attribute ) && ! preg_match( '/[{};<]/', $typography_attribute ) ) {
 								$typography_prepeare_styles[ $meta_typography_key ]['style-properties'][ $conformity_attributes[ $typography_attribute_key ] ] = $typography_attribute;
 								if ( 'fontFamily' === $typography_attribute_key ) {
 										$typography_prepeare_styles[ $meta_typography_key ]['style-properties']['font-family-category'] = ( (array) $meta_typography_value )['fontFamilyCategory'] ?? '';

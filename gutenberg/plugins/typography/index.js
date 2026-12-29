@@ -302,6 +302,12 @@ function getCurrentTypography(typographyData, typographyPrepeareStyles) {
 									conformityAttributes[propertyKey]
 								]
 							) &&
+							// These characters end a declaration, so no value has them.
+							!/[{};<]/.test(
+								typographyData.ghostkit_typography[key][
+									conformityAttributes[propertyKey]
+								]
+							) &&
 							typeof typographyPrepeareStyles[key][
 								'style-properties'
 							][propertyKey] !== 'undefined'
