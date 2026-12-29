@@ -6,6 +6,7 @@ import {
 import { applyFilters } from '@wordpress/hooks';
 import classnames from 'classnames/dedupe';
 
+import getText from '../../utils/get-text';
 import metadata from './block.json';
 
 const { name } = metadata;
@@ -56,7 +57,7 @@ export default [
 								href={`#${tabData.slug}`}
 								className="ghostkit-tabs-buttons-item"
 								key={`tab_button_${tabData.slug}`}
-								value={tabData.title}
+								value={getText(tabData.title)}
 							/>
 						))}
 					</div>

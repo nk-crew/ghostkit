@@ -3,6 +3,7 @@ import { applyFilters } from '@wordpress/hooks';
 import classnames from 'classnames/dedupe';
 
 import { maybeDecode } from '../../utils/encode-decode';
+import getText from '../../utils/get-text';
 import metadata from './block.json';
 
 const { name } = metadata;
@@ -93,19 +94,16 @@ export default function BlockSave(props) {
 								iconImageCustomHeight;
 						}
 
-						if (
-							marker.infoWindowText &&
-							!RichText.isEmpty(marker.infoWindowText)
-						) {
+						const infoWindowText = getText(marker.infoWindowText);
+
+						if (!RichText.isEmpty(infoWindowText)) {
 							markerData.children = (
 								<div
 									key="ghostkit-pro-google-maps-marker-info-window-text"
 									className="ghostkit-pro-google-maps-marker-info-window-text"
 									style={{ display: 'none' }}
 								>
-									<RichText.Content
-										value={marker.infoWindowText}
-									/>
+									<RichText.Content value={infoWindowText} />
 								</div>
 							);
 						}

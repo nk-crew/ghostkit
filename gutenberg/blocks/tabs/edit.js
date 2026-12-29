@@ -11,6 +11,7 @@ import { __ } from '@wordpress/i18n';
 import classnames from 'classnames/dedupe';
 
 import RemoveButton from '../../components/remove-button';
+import getText from '../../utils/get-text';
 import getUniqueSlug from '../../utils/get-unique-slug';
 import EditBlockControls from './edit/block-controls';
 import EditInspectorControls from './edit/inspector-controls';
@@ -180,7 +181,7 @@ export default function BlockEdit(props) {
 								<RichText
 									tagName="span"
 									placeholder={__('Tab label', 'ghostkit')}
-									value={title}
+									value={getText(title)}
 									onFocus={() =>
 										setAttributes({ tabActive: slug })
 									}
