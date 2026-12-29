@@ -10,9 +10,11 @@ const labelInComment = {
 	attributes: { ...metadata.attributes, ariaLabel: { type: 'string' } },
 };
 const saveUnknownLabel = (props) =>
-	save({ ...props, labelAttribute: 'arialabel' });
+	save({ ...props, labelAttribute: 'arialabel', unfilteredIcons: true });
 
 export default [
+	// v4.0.3, icon markup was saved as entered.
+	legacyIconDefaults(metadata, save),
 	{ ...labelInComment, save: saveUnknownLabel },
 	// The same post saved by a user without `unfiltered_html`: WordPress removed the attribute
 	// and encoded the label in the comment. The markup is valid, so only the comment tells it.
@@ -22,6 +24,7 @@ export default [
 			save({
 				...props,
 				attributes: { ...props.attributes, ariaLabel: undefined },
+				unfilteredIcons: true,
 			}),
 		isEligible: ({ ariaLabel }) => !!ariaLabel,
 		migrate: (attributes) => ({

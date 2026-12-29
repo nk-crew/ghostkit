@@ -65,6 +65,7 @@ export default function BlockSave(props) {
 		result.unshift(
 			<IconPicker.Render
 				name={icon}
+				unfiltered={props.unfilteredIcons}
 				tag="span"
 				className={`ghostkit-button-icon ghostkit-button-icon-${
 					iconPosition === 'right' ? 'right' : 'left'

@@ -1,6 +1,42 @@
-const ALLOWED_TAGS = new Set([
-	'span',
-	'i',
+const HTML_TAGS = new Set(['span', 'i']);
+
+// The icon field takes any HTML, so a saved icon can be text and images, not
+// only an icon font element. These carry no script, and a link is checked below.
+const SAVED_HTML_TAGS = new Set([
+	'a',
+	'abbr',
+	'b',
+	'bdi',
+	'bdo',
+	'br',
+	'cite',
+	'code',
+	'data',
+	'dfn',
+	'div',
+	'em',
+	'figcaption',
+	'figure',
+	'img',
+	'kbd',
+	'mark',
+	'p',
+	'picture',
+	'q',
+	's',
+	'samp',
+	'small',
+	'source',
+	'strong',
+	'sub',
+	'sup',
+	'time',
+	'u',
+	'var',
+	'wbr',
+]);
+
+const SVG_TAGS = new Set([
 	'svg',
 	'g',
 	'path',
@@ -10,8 +46,11 @@ const ALLOWED_TAGS = new Set([
 	'polyline',
 	'polygon',
 	'rect',
+	'image',
+	'a',
 	'title',
 	'desc',
+	'style',
 	'defs',
 	'symbol',
 	'use',
@@ -26,7 +65,11 @@ const ALLOWED_TAGS = new Set([
 	'textpath',
 	'marker',
 	'switch',
-	'metadata',
+	'animate',
+	'animatemotion',
+	'animatetransform',
+	'mpath',
+	'set',
 	'filter',
 	'feblend',
 	'fecolormatrix',
@@ -54,36 +97,110 @@ const ALLOWED_TAGS = new Set([
 	'feturbulence',
 ]);
 
-/**
- * Keep only icon markup that cannot run script.
- *
- * The editor previews icon attributes that no server filter has checked as
- * HTML, so a contributor could otherwise run script in an editor's session.
- *
- * @param {string} html - icon markup.
- * @return {string} - markup with other elements, event handlers and external links removed.
- */
-export default function sanitizeIconHtml(html) {
-	const { body } = new window.DOMParser().parseFromString(html, 'text/html');
+const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
+
+function isAllowedTag(element, isPreview) {
+	const tag = element.localName.toLowerCase();
+
+	if (element.namespaceURI !== SVG_NAMESPACE) {
+		return HTML_TAGS.has(tag) || (!isPreview && SAVED_HTML_TAGS.has(tag));
+	}
+
+	// An animation can set links and event handlers too.
+	if (/^\s*on|href\s*$/i.test(element.getAttribute('attributeName') || '')) {
+		return false;
+	}
+
+	// Styles of an SVG apply to the whole page, so the editor does without them.
+	return SVG_TAGS.has(tag) && !(isPreview && tag === 'style');
+}
+
+function isAllowedLink(element, value) {
+	const link = value.trim();
+
+	if (link.startsWith('#')) {
+		return true;
+	}
+
+	let url;
+	try {
+		url = new URL(link, window.location.href);
+	} catch {
+		return false;
+	}
+
+	const isWeb = url.protocol === 'https:' || url.protocol === 'http:';
+
+	switch (element.localName.toLowerCase()) {
+		case 'a':
+			return isWeb || ['mailto:', 'tel:'].includes(url.protocol);
+		case 'image':
+			return isWeb || /^data:image\//i.test(link);
+		case 'use':
+			// A sprite file, which browsers load from the same site only.
+			return isWeb && url.origin === window.location.origin;
+		default:
+			return false;
+	}
+}
+
+function isAllowedAttribute(element, { name, value }) {
+	const attr = name.toLowerCase();
+
+	if (attr === 'href' || attr.endsWith(':href')) {
+		return isAllowedLink(element, value);
+	}
+
+	return !attr.startsWith('on');
+}
+
+function rebuild(html, isPreview) {
+	// Nothing loads or runs in a document without a window.
+	const { body } = document.implementation.createHTMLDocument('');
+	body.innerHTML = html;
+
+	const comments = document.createTreeWalker(
+		body,
+		window.NodeFilter.SHOW_COMMENT
+	);
+	const found = [];
+	while (comments.nextNode()) {
+		found.push(comments.currentNode);
+	}
+	found.forEach((comment) => {
+		comment.remove();
+	});
 
 	body.querySelectorAll('*').forEach((element) => {
-		if (!ALLOWED_TAGS.has(element.localName.toLowerCase())) {
+		if (!isAllowedTag(element, isPreview)) {
 			element.remove();
 			return;
 		}
 
-		Array.from(element.attributes).forEach(({ name, value }) => {
-			const attr = name.toLowerCase();
-			const isLink = attr === 'href' || attr.endsWith(':href');
-
-			if (
-				attr.startsWith('on') ||
-				(isLink && !value.trim().startsWith('#'))
-			) {
-				element.removeAttribute(name);
+		Array.from(element.attributes).forEach((attribute) => {
+			if (!isAllowedAttribute(element, attribute)) {
+				element.removeAttributeNode(attribute);
 			}
 		});
 	});
 
 	return body.innerHTML;
+}
+
+/**
+ * Icon markup with only the elements and attributes an icon needs: SVG shapes,
+ * styles and animations, an image, or the element of an icon font.
+ *
+ * The result is always built from the parsed elements. The parser drops some
+ * of its input silently, such as an unclosed tag, so the input itself is never
+ * known to be clean.
+ *
+ * @param {string}  html      icon markup.
+ * @param {boolean} isPreview whether the editor shows the icon, which takes fewer elements.
+ * @return {string} markup, empty when the browser would read it differently the next time.
+ */
+export default function sanitizeIconHtml(html, isPreview) {
+	const result = rebuild(html, isPreview);
+
+	return rebuild(result, isPreview) === result ? result : '';
 }

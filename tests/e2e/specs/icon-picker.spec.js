@@ -456,6 +456,134 @@ test.describe('icon picker', () => {
 			});
 		}
 	});
+
+	test('saved blocks keep the parts of an SVG icon and nothing else', async ({
+		admin,
+		page,
+	}) => {
+		await admin.createNewPost({ showWelcomeGuide: false });
+
+		const { old, html, saved } = await page.evaluate(() => {
+			const { createBlock, getBlockTypes, parse, serialize } =
+				window.wp.blocks;
+			const read = (content) =>
+				new DOMParser().parseFromString(content, 'text/html');
+			const getSvg = (content) =>
+				`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${content}</svg>`;
+
+			// As 4.0.3 saved an icon exported from a vector editor.
+			const icon = getSvg(
+				'<metadata>Made in an editor</metadata><style>circle { fill: red }</style><a href="https://example.com/"><circle cx="12" cy="12" r="8"><animate attributeName="r" values="4;8" dur="1s"/></circle></a><image href="data:image/png;base64,AAAA" width="8" height="8"/>'
+			);
+			const parseIcon = (markup) =>
+				parse(
+					`<!-- wp:ghostkit/icon {"icon":"${encodeURIComponent(markup)}"} -->\n<div class="wp-block-ghostkit-icon ghostkit-icon"><div class="ghostkit-icon-inner">${markup}</div></div>\n<!-- /wp:ghostkit/icon -->`
+				)[0];
+			const parts = (markup) =>
+				[
+					...read(markup).querySelectorAll('.ghostkit-icon-inner *'),
+				].map(({ localName }) => localName);
+
+			const block = parseIcon(icon);
+			const resaved = serialize(block);
+
+			// An icon made of ordinary HTML: a linked icon font, text and an image.
+			const html =
+				'<a href="https://example.com/"><i class="fa fa-star"></i></a> CO<sub>2</sub> <small>x</small> <picture><img src="https://example.com/i.png" alt="" width="8" height="8"></picture>';
+			const htmlBlock = parseIcon(html);
+			const htmlResaved = serialize(htmlBlock);
+
+			const values = {
+				'script element': '<script>open()</script>',
+				'handler in an icon': getSvg(
+					'<circle r="8" onclick="open()"/>'
+				),
+				'attributes of the page':
+					'<body class="other" onload="open()">',
+				'unclosed element': '<span></span><iframe onload="open()"',
+				'unclosed comment': '<span></span><!--',
+			};
+			const names = [
+				'icon',
+				'starsIcon',
+				'arrowPrevIcon',
+				'arrowNextIcon',
+				'iconPlay',
+				'iconLoading',
+				'fullscreenActionCloseIcon',
+			];
+			const result = {};
+
+			getBlockTypes()
+				.filter(({ name }) => name.startsWith('ghostkit/'))
+				.forEach(({ name, attributes }) => {
+					const icons = names.filter((key) => key in attributes);
+
+					if (!icons.length) {
+						return;
+					}
+
+					Object.entries(values).forEach(([label, value]) => {
+						const doc = read(
+							`${serialize(
+								createBlock(name, {
+									stars: 4,
+									clickAction: 'fullscreen',
+									...Object.fromEntries(
+										icons.map((key) => [
+											key,
+											encodeURIComponent(value),
+										])
+									),
+								})
+							)}<footer></footer>`
+						);
+
+						result[`${name}, ${label}`] = {
+							other: doc.querySelectorAll(
+								'script, iframe, .other, [onclick], [onload]'
+							).length,
+							// The content after the block is still there.
+							footer: doc.querySelectorAll('body > footer')
+								.length,
+						};
+					});
+				});
+
+			return {
+				old: {
+					valid: block.isValid,
+					validAgain: parse(resaved)[0].isValid,
+					parts: parts(resaved),
+				},
+				html: {
+					valid: htmlBlock.isValid,
+					validAgain: parse(htmlResaved)[0].isValid,
+					parts: parts(htmlResaved),
+					hasCo2: /CO<sub>2<\/sub>/.test(htmlResaved),
+				},
+				saved: result,
+			};
+		});
+
+		expect(old).toEqual({
+			valid: true,
+			validAgain: true,
+			parts: ['svg', 'style', 'a', 'circle', 'animate', 'image'],
+		});
+		// Ordinary text, link and image icons keep all their parts.
+		expect(html).toEqual({
+			valid: true,
+			validAgain: true,
+			parts: ['a', 'i', 'sub', 'small', 'picture', 'img'],
+			hasCo2: true,
+		});
+		// Eight blocks with five values each.
+		expect(Object.keys(saved).length).toBeGreaterThanOrEqual(40);
+		for (const [label, content] of Object.entries(saved)) {
+			expect(content, label).toEqual({ other: 0, footer: 1 });
+		}
+	});
 });
 
 test.describe('standalone Icon transition', () => {
