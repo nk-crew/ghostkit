@@ -26,7 +26,7 @@ function showError($field, message) {
 		$parent.append($errorBox);
 	}
 
-	$errorBox.innerHTML = message;
+	$errorBox.textContent = message;
 	$errorBox.setAttribute('aria-hidden', false);
 	$field.setAttribute('aria-invalid', true);
 }
@@ -36,7 +36,7 @@ function hideError($field) {
 	const $errorBox = $parent.querySelector('.ghostkit-form-field-error');
 
 	if ($errorBox) {
-		$errorBox.innerHTML = '';
+		$errorBox.textContent = '';
 		$errorBox.setAttribute('aria-hidden', true);
 	}
 

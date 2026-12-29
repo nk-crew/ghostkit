@@ -8,6 +8,28 @@ test.describe('form', () => {
 		await requestUtils.activatePlugin(pluginName);
 	});
 
+	test('shows the message about a wrong value as text', async ({
+		page,
+		requestUtils,
+	}) => {
+		const { link } = await requestUtils.createPost({
+			title: 'Form with a wrong value',
+			status: 'publish',
+			content:
+				'<!-- wp:ghostkit/form {"mailAllow":false} --><!-- wp:ghostkit/form-field-email {"slug":"field_email","label":"Email"} /--><!-- wp:html --><button>Send</button><!-- /wp:html --><!-- /wp:ghostkit/form -->',
+		});
+		const value = '<b>name</b>';
+
+		await page.goto(link);
+		await page.getByRole('textbox', { name: /^Email/ }).fill(value);
+		await page.getByRole('button', { name: 'Send' }).click();
+
+		const error = page.locator('.ghostkit-form-field-error');
+
+		await expect(error).toContainText(value);
+		await expect(error.locator('b')).toHaveCount(0);
+	});
+
 	test.describe('on a page from an old cache', () => {
 		let link;
 
