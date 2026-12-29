@@ -63,6 +63,7 @@ export default function BlockSave(props) {
 			{icon ? (
 				<IconPicker.Render
 					name={icon}
+					unfiltered={props.unfilteredIcons}
 					tag="div"
 					className={classNameIcon}
 				/>

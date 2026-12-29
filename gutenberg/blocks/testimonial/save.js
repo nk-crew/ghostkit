@@ -68,6 +68,7 @@ export default function BlockSave(props) {
 			{icon ? (
 				<IconPicker.Render
 					name={icon}
+					unfiltered={props.unfilteredIcons}
 					tag="div"
 					className="ghostkit-testimonial-icon"
 				/>
@@ -105,18 +106,48 @@ export default function BlockSave(props) {
 							className="ghostkit-testimonial-stars-front"
 							style={{ width: `${(100 * stars) / 5}%` }}
 						>
-							<IconPicker.Render name={starsIcon} />
-							<IconPicker.Render name={starsIcon} />
-							<IconPicker.Render name={starsIcon} />
-							<IconPicker.Render name={starsIcon} />
-							<IconPicker.Render name={starsIcon} />
+							<IconPicker.Render
+								name={starsIcon}
+								unfiltered={props.unfilteredIcons}
+							/>
+							<IconPicker.Render
+								name={starsIcon}
+								unfiltered={props.unfilteredIcons}
+							/>
+							<IconPicker.Render
+								name={starsIcon}
+								unfiltered={props.unfilteredIcons}
+							/>
+							<IconPicker.Render
+								name={starsIcon}
+								unfiltered={props.unfilteredIcons}
+							/>
+							<IconPicker.Render
+								name={starsIcon}
+								unfiltered={props.unfilteredIcons}
+							/>
 						</div>
 						<div className="ghostkit-testimonial-stars-back">
-							<IconPicker.Render name={starsIcon} />
-							<IconPicker.Render name={starsIcon} />
-							<IconPicker.Render name={starsIcon} />
-							<IconPicker.Render name={starsIcon} />
-							<IconPicker.Render name={starsIcon} />
+							<IconPicker.Render
+								name={starsIcon}
+								unfiltered={props.unfilteredIcons}
+							/>
+							<IconPicker.Render
+								name={starsIcon}
+								unfiltered={props.unfilteredIcons}
+							/>
+							<IconPicker.Render
+								name={starsIcon}
+								unfiltered={props.unfilteredIcons}
+							/>
+							<IconPicker.Render
+								name={starsIcon}
+								unfiltered={props.unfilteredIcons}
+							/>
+							<IconPicker.Render
+								name={starsIcon}
+								unfiltered={props.unfilteredIcons}
+							/>
 						</div>
 					</div>
 				</div>

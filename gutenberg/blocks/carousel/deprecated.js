@@ -3,6 +3,8 @@ import metadata from './block.json';
 import save from './save';
 
 export default [
+	// v4.0.3, icon markup was saved as entered.
+	legacyIconDefaults(metadata, save),
 	// v3.9.2
 	legacyIconDefaults(metadata, save, {
 		arrowPrevIcon:

@@ -456,6 +456,111 @@ test.describe('icon picker', () => {
 			});
 		}
 	});
+
+	test('saved blocks keep the parts of an SVG icon and nothing else', async ({
+		admin,
+		page,
+	}) => {
+		await admin.createNewPost({ showWelcomeGuide: false });
+
+		const { old, saved } = await page.evaluate(() => {
+			const { createBlock, getBlockTypes, parse, serialize } =
+				window.wp.blocks;
+			const read = (content) =>
+				new DOMParser().parseFromString(content, 'text/html');
+			const getSvg = (content) =>
+				`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${content}</svg>`;
+
+			// As 4.0.3 saved an icon exported from a vector editor.
+			const icon = getSvg(
+				'<metadata>Made in an editor</metadata><style>circle { fill: red }</style><a href="https://example.com/"><circle cx="12" cy="12" r="8"><animate attributeName="r" values="4;8" dur="1s"/></circle></a><image href="data:image/png;base64,AAAA" width="8" height="8"/>'
+			);
+			const [block] = parse(
+				`<!-- wp:ghostkit/icon {"icon":"${encodeURIComponent(icon)}"} -->\n<div class="wp-block-ghostkit-icon ghostkit-icon"><div class="ghostkit-icon-inner">${icon}</div></div>\n<!-- /wp:ghostkit/icon -->`
+			);
+			const resaved = serialize(block);
+
+			const values = {
+				'other element': '<p>Text</p>',
+				'handler in an icon': getSvg(
+					'<circle r="8" onclick="open()"/>'
+				),
+				'attributes of the page':
+					'<body class="other" onclick="open()">',
+				'unclosed element': '<span></span><p onclick="open()"',
+				'unclosed comment': '<span></span><!--',
+			};
+			const names = [
+				'icon',
+				'starsIcon',
+				'arrowPrevIcon',
+				'arrowNextIcon',
+				'iconPlay',
+				'iconLoading',
+				'fullscreenActionCloseIcon',
+			];
+			const result = {};
+
+			getBlockTypes()
+				.filter(({ name }) => name.startsWith('ghostkit/'))
+				.forEach(({ name, attributes }) => {
+					const icons = names.filter((key) => key in attributes);
+
+					if (!icons.length) {
+						return;
+					}
+
+					Object.entries(values).forEach(([label, value]) => {
+						const doc = read(
+							`${serialize(
+								createBlock(name, {
+									stars: 4,
+									clickAction: 'fullscreen',
+									...Object.fromEntries(
+										icons.map((key) => [
+											key,
+											encodeURIComponent(value),
+										])
+									),
+								})
+							)}<footer></footer>`
+						);
+
+						result[`${name}, ${label}`] = {
+							other: doc.querySelectorAll('p, .other, [onclick]')
+								.length,
+							// The content after the block is still there.
+							footer: doc.querySelectorAll('body > footer')
+								.length,
+						};
+					});
+				});
+
+			return {
+				old: {
+					valid: block.isValid,
+					validAgain: parse(resaved)[0].isValid,
+					parts: [
+						...read(resaved).querySelectorAll(
+							'.ghostkit-icon-inner *'
+						),
+					].map(({ localName }) => localName),
+				},
+				saved: result,
+			};
+		});
+
+		expect(old).toEqual({
+			valid: true,
+			validAgain: true,
+			parts: ['svg', 'style', 'a', 'circle', 'animate', 'image'],
+		});
+		// Eight blocks with five values each.
+		expect(Object.keys(saved).length).toBeGreaterThanOrEqual(40);
+		for (const [label, content] of Object.entries(saved)) {
+			expect(content, label).toEqual({ other: 0, footer: 1 });
+		}
+	});
 });
 
 test.describe('standalone Icon transition', () => {

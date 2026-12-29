@@ -3,12 +3,15 @@ import { applyFilters } from '@wordpress/hooks';
 import classnames from 'classnames/dedupe';
 
 import IconPicker from '../../components/icon-picker';
+import legacyIconDefaults from '../../utils/legacy-icon-defaults';
 import metadata from './block.json';
-import { TAGS } from './save';
+import save, { TAGS } from './save';
 
 const { name } = metadata;
 
 export default [
+	// v4.0.3, icon markup was saved as entered.
+	legacyIconDefaults(metadata, save),
 	// v2.23.2
 	{
 		...metadata,
@@ -145,6 +148,7 @@ export default [
 				result.unshift(
 					<IconPicker.Render
 						name={icon}
+						unfiltered
 						tag="span"
 						className={`ghostkit-button-icon ghostkit-button-icon-${
 							iconPosition === 'right' ? 'right' : 'left'

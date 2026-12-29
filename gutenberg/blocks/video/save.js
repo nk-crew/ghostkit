@@ -127,6 +127,7 @@ export default function BlockSave(props) {
 			{iconPlay ? (
 				<IconPicker.Render
 					name={iconPlay}
+					unfiltered={props.unfilteredIcons}
 					tag="div"
 					className="ghostkit-video-play-icon"
 				/>
@@ -134,6 +135,7 @@ export default function BlockSave(props) {
 			{iconLoading ? (
 				<IconPicker.Render
 					name={iconLoading}
+					unfiltered={props.unfilteredIcons}
 					tag="div"
 					className="ghostkit-video-loading-icon"
 				/>
@@ -141,6 +143,7 @@ export default function BlockSave(props) {
 			{clickAction === 'fullscreen' && fullscreenActionCloseIcon ? (
 				<IconPicker.Render
 					name={fullscreenActionCloseIcon}
+					unfiltered={props.unfilteredIcons}
 					tag="div"
 					className="ghostkit-video-fullscreen-close-icon"
 				/>

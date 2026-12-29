@@ -586,7 +586,7 @@ IconPicker.Preview = (props) => {
 	return result || alwaysRender ? (
 		<IconPicker.Render
 			name={result}
-			sanitize
+			isPreview
 			tag="span"
 			className={classnames(
 				className,
@@ -610,7 +610,9 @@ IconPicker.Render = (props) => {
 		tag = 'span',
 		name,
 		alwaysRender = false,
-		sanitize = false,
+		isPreview = false,
+		// Only for deprecations, to recognize blocks saved before icons were filtered.
+		unfiltered = false,
 		...restProps
 	} = props;
 
@@ -633,8 +635,8 @@ IconPicker.Render = (props) => {
 		return null;
 	}
 
-	if (sanitize) {
-		result = sanitizeIconHtml(result);
+	if (!unfiltered) {
+		result = sanitizeIconHtml(result, isPreview);
 	}
 
 	return <Tag dangerouslySetInnerHTML={{ __html: result }} {...restProps} />;

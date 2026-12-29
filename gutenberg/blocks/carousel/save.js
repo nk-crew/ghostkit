@@ -68,6 +68,7 @@ export default function BlockSave(props) {
 			{arrowPrevIcon ? (
 				<IconPicker.Render
 					name={arrowPrevIcon}
+					unfiltered={props.unfilteredIcons}
 					tag="div"
 					className="ghostkit-carousel-arrow-prev-icon"
 				/>
@@ -75,6 +76,7 @@ export default function BlockSave(props) {
 			{arrowNextIcon ? (
 				<IconPicker.Render
 					name={arrowNextIcon}
+					unfiltered={props.unfilteredIcons}
 					tag="div"
 					className="ghostkit-carousel-arrow-next-icon"
 				/>
