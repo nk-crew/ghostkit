@@ -15,6 +15,7 @@ import { __ } from '@wordpress/i18n';
 import classnames from 'classnames/dedupe';
 
 import ColorPicker from '../../components/color-picker';
+import sanitizeIconHtml from '../../components/icon-picker/sanitize-icon-html';
 import ImagePicker from '../../components/image-picker';
 import ProNote from '../../components/pro-note';
 import RangeControl from '../../components/range-control';
@@ -178,7 +179,9 @@ export default function BlockEdit(props) {
 
 	const blockProps = useBlockProps({
 		className,
-		dangerouslySetInnerHTML: { __html: maybeDecode(svg) },
+		dangerouslySetInnerHTML: {
+			__html: svg ? sanitizeIconHtml(maybeDecode(svg), true) : svg,
+		},
 	});
 
 	let heightName = 'height';

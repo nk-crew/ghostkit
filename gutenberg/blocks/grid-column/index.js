@@ -3,6 +3,7 @@ import '../grid/awb-fallback';
 import getIcon from '../../utils/get-icon';
 import getBackgroundStyles from '../grid/get-background-styles';
 import metadata from './block.json';
+import deprecated from './deprecated';
 import edit from './edit';
 import save from './save';
 
@@ -47,4 +48,5 @@ export const settings = {
 	},
 	edit,
 	save,
+	deprecated,
 };

@@ -447,7 +447,7 @@ function addSaveBackground(background, props) {
 
 			// Prepare safe image output.
 			if (type === 'image' && imageTag) {
-				imageTag = cleanImgTag(imageTag);
+				imageTag = cleanImgTag(imageTag, props.unfilteredIcons);
 			}
 
 			return (

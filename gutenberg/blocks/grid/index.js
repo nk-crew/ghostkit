@@ -5,6 +5,7 @@ import { addFilter } from '@wordpress/hooks';
 
 import getIcon from '../../utils/get-icon';
 import metadata from './block.json';
+import deprecated from './deprecated';
 import edit from './edit';
 import getBackgroundStyles from './get-background-styles';
 import save from './save';
@@ -95,6 +96,7 @@ export const settings = {
 	},
 	edit,
 	save,
+	deprecated,
 	transforms,
 };
 
