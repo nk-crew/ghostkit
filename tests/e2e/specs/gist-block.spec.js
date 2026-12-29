@@ -256,7 +256,7 @@ test.describe('gist block', () => {
 		requestUtils,
 	}) => {
 		const caption =
-			'<strong class="lead">Read</strong> <a href="https://example.org/">more</a> <button>now</button> <img src="/cat.png" alt="Cat" width="10"><p style="color: red"><q>One</q></p><ol start="3"><li>Two</li></ol>'
+			'<strong class="lead">Read</strong> <a href="https://example.org/">more</a> <button>now</button> <img src="/cat.png" alt="Cat" width="10"><p style="color: red"><q>One</q></p><ol start="3" type="a"><li>Two</li></ol>'
 				.replaceAll('"', '&quot;')
 				.replaceAll('<', '&lt;')
 				.replaceAll('>', '&gt;');
@@ -284,7 +284,9 @@ test.describe('gist block', () => {
 
 		await expect(row).toHaveText('Read more now OneTwo');
 		await expect(row.locator('p > q')).toHaveCSS('color', 'rgb(255, 0, 0)');
-		await expect(row.locator('ol[start="3"] > li')).toHaveText('Two');
+		await expect(row.locator('ol[start="3"][type="a"] > li')).toHaveText(
+			'Two'
+		);
 		await expect(row.locator('strong.lead')).toHaveText('Read');
 		await expect(row.getByRole('link')).toHaveAttribute(
 			'href',
