@@ -58,9 +58,8 @@ class GhostKit_Form_Field_Checkbox_Block {
 	public function block_render( $attributes ) {
 		$attributes = array_merge(
 			array(
-				'slug'    => '',
-				'options' => array(),
-				'inline'  => false,
+				'slug'   => '',
+				'inline' => false,
 			),
 			$attributes
 		);
@@ -84,7 +83,7 @@ class GhostKit_Form_Field_Checkbox_Block {
 
 			<div class="ghostkit-form-field-checkbox-items">
 				<?php
-				foreach ( $attributes['options'] as $k => $option ) :
+				foreach ( GhostKit_Form_Field_Attributes::get_options( $attributes ) as $k => $option ) :
 					$item_id    = $attributes['slug'] . '-item-' . $k;
 					$item_attrs = array_merge(
 						$attributes,

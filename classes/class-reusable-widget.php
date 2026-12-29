@@ -10,6 +10,13 @@
  */
 class GhostKit_Reusable_Widget extends WP_Widget {
 	/**
+	 * Patterns that are being printed.
+	 *
+	 * @var array
+	 */
+	private static $open_patterns = array();
+
+	/**
 	 * Sets up the widgets name etc
 	 */
 	public function __construct() {
@@ -34,7 +41,14 @@ class GhostKit_Reusable_Widget extends WP_Widget {
 		$block_id = isset( $instance['block'] ) && ! empty( $instance['block'] ) ? $instance['block'] : '';
 		$post     = $block_id ? get_post( $block_id ) : false;
 
+		// A pattern can show the widget it is in.
+		if ( $post && in_array( $post->ID, self::$open_patterns, true ) ) {
+			return;
+		}
+
 		if ( $block_id && isset( $post->post_content ) && $post->post_content ) {
+			self::$open_patterns[] = $post->ID;
+
             // phpcs:disable
             echo $args['before_widget'];
 
@@ -58,6 +72,8 @@ class GhostKit_Reusable_Widget extends WP_Widget {
 
             echo $args['after_widget'];
             // phpcs:enable
+
+			array_pop( self::$open_patterns );
 		}
 	}
 	/**

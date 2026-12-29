@@ -190,12 +190,15 @@ class GhostKit_Parse_Blocks {
 		foreach ( $blocks as $block ) {
 			// Reusable Blocks.
 			if ( isset( $block['blockName'] ) && 'core/block' === $block['blockName'] && isset( $block['attrs']['ref'] ) ) {
+				// WordPress reads the number from a string too, so compare the ID it finds.
+				$ref = is_numeric( $block['attrs']['ref'] ) ? (int) $block['attrs']['ref'] : 0;
+
 				// Check if this reusable block already parsed.
 				// Fixes possible error with nested reusable blocks.
-				if ( ! in_array( $block['attrs']['ref'], self::$parsed_reusable_blocks, true ) ) {
-					self::$parsed_reusable_blocks[] = $block['attrs']['ref'];
+				if ( $ref > 0 && ! in_array( $ref, self::$parsed_reusable_blocks, true ) ) {
+					self::$parsed_reusable_blocks[] = $ref;
 
-					$reusable_block = get_post( $block['attrs']['ref'] );
+					$reusable_block = get_post( $ref );
 
 					if ( has_blocks( $reusable_block ) && isset( $reusable_block->post_content ) ) {
 						$post_blocks = parse_blocks( $reusable_block->post_content );
