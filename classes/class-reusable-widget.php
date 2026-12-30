@@ -41,6 +41,11 @@ class GhostKit_Reusable_Widget extends WP_Widget {
 		$block_id = isset( $instance['block'] ) && ! empty( $instance['block'] ) ? $instance['block'] : '';
 		$post     = $block_id ? get_post( $block_id ) : false;
 
+		// Show what the Pattern block of WordPress shows.
+		if ( $post && ( 'publish' !== $post->post_status || $post->post_password ) ) {
+			return;
+		}
+
 		// A pattern can show the widget it is in.
 		if ( $post && in_array( $post->ID, self::$open_patterns, true ) ) {
 			return;
