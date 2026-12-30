@@ -451,6 +451,7 @@ class GhostKit_Form_Block {
 			} elseif ( 'value' === $key ) {
 				// When two fields share a name, PHP keeps the value of the last one.
 				$fields[ $slug ]['required'] = null !== $processor->get_attribute( 'required' ) && 'hidden' !== $processor->get_attribute( 'type' );
+				$fields[ $slug ]['type']     = $processor->get_attribute( 'type' );
 			}
 		}
 
@@ -498,6 +499,11 @@ class GhostKit_Form_Block {
 			if ( is_array( $data ) && ! empty( $fields[ $slug ]['label'] ) ) {
 				// Sent data is slashed.
 				$data['label'] = wp_slash( $fields[ $slug ]['label'] );
+			}
+
+			// Browsers take one address in an email field, and WordPress sends the mail to every address of a list.
+			if ( 'email' === ( $fields[ $slug ]['type'] ?? '' ) && is_string( $data['value'] ?? null ) ) {
+				$data['value'] = explode( ',', $data['value'] )[0];
 			}
 
 			$result[ $slug ] = $data;
