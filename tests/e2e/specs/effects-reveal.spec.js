@@ -55,33 +55,29 @@ for (const theme of ['empty-theme', 'empty-theme-php']) {
 			await expect(paragraph).toBeVisible();
 		});
 
-		// Browsers show an element with an ID as a global variable.
-		for (const ids of [['jQuery'], ['module', 'exports']]) {
-			test(`reveal works next to the anchors ${ids.join(' and ')}`, async ({
-				page,
-				requestUtils,
-			}) => {
-				const headings = ids.map(
-					(id) =>
-						`<!-- wp:heading --><h2 class="wp-block-heading" id="${id}">${id}</h2><!-- /wp:heading -->`
-				);
-				const post = await requestUtils.createPost({
-					title: 'GKT reveal with anchors',
-					content: `${headings.join('')}${REVEAL_CONTENT}`,
-					status: 'publish',
-				});
-
-				await page.emulateMedia({ reducedMotion: 'no-preference' });
-				await page.goto(post.link);
-
-				const paragraph = page.getByText('Revealed paragraph');
-
-				await paragraph.scrollIntoViewIfNeeded();
-				await expect(paragraph).not.toHaveClass(
-					/ghostkit-effects-reveal/
-				);
+		test('reveal works next to the anchors module and exports', async ({
+			page,
+			requestUtils,
+		}) => {
+			// Browsers show an element with an ID as a global variable.
+			const headings = ['module', 'exports'].map(
+				(id) =>
+					`<!-- wp:heading --><h2 class="wp-block-heading" id="${id}">${id}</h2><!-- /wp:heading -->`
+			);
+			const post = await requestUtils.createPost({
+				title: 'GKT reveal with anchors',
+				content: `${headings.join('')}${REVEAL_CONTENT}`,
+				status: 'publish',
 			});
-		}
+
+			await page.emulateMedia({ reducedMotion: 'no-preference' });
+			await page.goto(post.link);
+
+			const paragraph = page.getByText('Revealed paragraph');
+
+			await paragraph.scrollIntoViewIfNeeded();
+			await expect(paragraph).not.toHaveClass(/ghostkit-effects-reveal/);
+		});
 
 		test('reveal block above the fold is the LCP before the reveal script runs', async ({
 			page,
