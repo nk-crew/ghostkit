@@ -451,7 +451,7 @@ class GhostKit_Form_Block {
 			} elseif ( 'value' === $key ) {
 				// When two fields share a name, PHP keeps the value of the last one.
 				$fields[ $slug ]['required'] = null !== $processor->get_attribute( 'required' ) && 'hidden' !== $processor->get_attribute( 'type' );
-				$fields[ $slug ]['type']     = $processor->get_attribute( 'type' );
+				$fields[ $slug ]['is_email'] = 'email' === $processor->get_attribute( 'type' ) && null === $processor->get_attribute( 'multiple' );
 			}
 		}
 
@@ -459,7 +459,7 @@ class GhostKit_Form_Block {
 		 * Filters the fields a form accepts. Add the fields your code prints in the browser,
 		 * and change `required` for the fields it shows or hides there.
 		 *
-		 * @param array  $fields     Fields by slug, each with a `label` and a `required` flag.
+		 * @param array  $fields     Fields by slug, each with a `label` and a `required` flag. With an `is_email` flag, the field holds one address.
 		 * @param string $form_id    Form ID.
 		 * @param array  $attributes Form block attributes.
 		 */
@@ -502,8 +502,11 @@ class GhostKit_Form_Block {
 			}
 
 			// Browsers take one address in an email field, and WordPress sends the mail to every address of a list.
-			if ( 'email' === ( $fields[ $slug ]['type'] ?? '' ) && is_string( $data['value'] ?? null ) ) {
-				$data['value'] = explode( ',', $data['value'] )[0];
+			if ( is_array( $data ) && ! empty( $fields[ $slug ]['is_email'] ) ) {
+				$data = array(
+					'label' => $data['label'] ?? '',
+					'value' => is_string( $data['value'] ?? null ) ? explode( ',', $data['value'] )[0] : '',
+				);
 			}
 
 			$result[ $slug ] = $data;
