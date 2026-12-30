@@ -93,6 +93,9 @@ test.describe('saved blocks', () => {
 					...getBlocks(video),
 					createBlock('ghostkit/countdown', { units: [video] }),
 					createBlock('ghostkit/button-single', { tagName: 'video' }),
+					createBlock('ghostkit/accordion-item', {
+						titleTag: 'video',
+					}),
 					...switchToBlockType(
 						createBlock(
 							'ghostkit/tabs-v2',

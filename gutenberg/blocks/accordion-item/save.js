@@ -10,6 +10,9 @@ import metadata from './block.json';
 
 const { name } = metadata;
 
+// Elements that a title can be.
+export const TITLE_TAGS = ['div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
+
 /**
  * Block Save Class.
  *
@@ -29,7 +32,7 @@ export default function BlockSave(props) {
 		...props,
 	});
 
-	const TitleTag = titleTag || 'div';
+	const TitleTag = TITLE_TAGS.includes(titleTag) ? titleTag : 'div';
 
 	const blockProps = useBlockProps.save({
 		className,
