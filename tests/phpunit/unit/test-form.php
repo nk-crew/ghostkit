@@ -273,6 +273,79 @@ class GhostKitFormTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * An email field holds one address, and the author can send the mail to several.
+	 */
+	public function test_email_field_holds_one_address() {
+		$this->submit(
+			array(
+				'field_email' => array( 'value' => 'one@example.org, two@example.org' ),
+				'field_text'  => array( 'value' => 'One, two' ),
+			),
+			self::FIELDS,
+			array(
+				'mailTo'      => 'team@example.org, {field_email}',
+				'mailSubject' => '{field_text}',
+			)
+		);
+
+		$this->assertSame( 'team@example.org, one@example.org', $this->mails[0]['to'] );
+		$this->assertContains( 'Reply-To: one@example.org', $this->mails[0]['headers'] );
+		$this->assertSame( 'One, two', $this->mails[0]['subject'] );
+	}
+
+	/**
+	 * Whatever is sent for an email field, the mail goes to one address of it.
+	 *
+	 * @dataProvider data_email_field_parts
+	 *
+	 * @param array  $sent Sent data of the field.
+	 * @param string $to   Address the mail goes to.
+	 */
+	public function test_email_field_ignores_other_parts( $sent, $to ) {
+		$this->submit( array( 'field_email' => $sent ), self::FIELDS, array( 'mailTo' => 'team@example.org, {field_email}' ) );
+
+		$this->assertSame( 'team@example.org, ' . $to, $this->mails[0]['to'] );
+	}
+
+	/**
+	 * Data the Email block does not send.
+	 *
+	 * @return array
+	 */
+	public function data_email_field_parts() {
+		$one = 'one@example.org';
+
+		return array(
+			'last name'   => array(
+				array(
+					'value' => $one,
+					'last'  => ', two@example.org',
+				),
+				$one,
+			),
+			'middle name' => array(
+				array(
+					'value'  => $one,
+					'middle' => ', two@example.org',
+				),
+				$one,
+			),
+			'list'        => array( array( 'value' => array( 'x,two@example.org,y' ) ), '' ),
+		);
+	}
+
+	/**
+	 * An input the author lets hold several addresses keeps them.
+	 */
+	public function test_email_input_with_multiple_keeps_its_list() {
+		$list = 'one@example.org,two@example.org';
+
+		$this->submit( array( 'team' => array( 'value' => $list ) ), '<input type="email" name="team[value]" multiple>', array( 'mailTo' => '{team}' ) );
+
+		$this->assertSame( $list, $this->mails[0]['to'] );
+	}
+
+	/**
 	 * A field that is not required may be empty.
 	 */
 	public function test_optional_field_may_be_empty() {
