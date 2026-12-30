@@ -143,27 +143,6 @@ class GhostKitFormTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * An email field holds one address, and the author can send the mail to several.
-	 */
-	public function test_email_field_holds_one_address() {
-		$this->submit(
-			array(
-				'field_email' => array( 'value' => 'one@example.org, two@example.org' ),
-				'field_text'  => array( 'value' => 'One, two' ),
-			),
-			self::FIELDS,
-			array(
-				'mailTo'      => 'team@example.org, {field_email}',
-				'mailSubject' => '{field_text}',
-			)
-		);
-
-		$this->assertSame( 'team@example.org, one@example.org', $this->mails[0]['to'] );
-		$this->assertContains( 'Reply-To: one@example.org', $this->mails[0]['headers'] );
-		$this->assertSame( 'One, two', $this->mails[0]['subject'] );
-	}
-
-	/**
 	 * Sent fields the form does not have stay out of the mail, unless a filter adds them.
 	 */
 	public function test_mail_has_only_form_fields() {
@@ -271,6 +250,27 @@ class GhostKitFormTest extends WP_UnitTestCase {
 
 		$this->assertCount( $is_sent ? 1 : 0, $this->mails );
 		$this->assertStringContainsString( $is_sent ? 'ghostkit-alert-form-success' : 'Please fill in all required fields.', $html );
+	}
+
+	/**
+	 * An email field holds one address, and the author can send the mail to several.
+	 */
+	public function test_email_field_holds_one_address() {
+		$this->submit(
+			array(
+				'field_email' => array( 'value' => 'one@example.org, two@example.org' ),
+				'field_text'  => array( 'value' => 'One, two' ),
+			),
+			self::FIELDS,
+			array(
+				'mailTo'      => 'team@example.org, {field_email}',
+				'mailSubject' => '{field_text}',
+			)
+		);
+
+		$this->assertSame( 'team@example.org, one@example.org', $this->mails[0]['to'] );
+		$this->assertContains( 'Reply-To: one@example.org', $this->mails[0]['headers'] );
+		$this->assertSame( 'One, two', $this->mails[0]['subject'] );
 	}
 
 	/**
