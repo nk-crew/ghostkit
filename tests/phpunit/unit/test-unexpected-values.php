@@ -74,6 +74,37 @@ class UnexpectedValuesTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The widget shows a published pattern only, as the Pattern block does.
+	 */
+	public function test_widget_shows_published_patterns_only() {
+		$shown = array();
+
+		foreach ( array(
+			'publish'  => array(),
+			'draft'    => array( 'post_status' => 'draft' ),
+			'private'  => array( 'post_status' => 'private' ),
+			'trash'    => array( 'post_status' => 'trash' ),
+			'password' => array( 'post_password' => 'secret' ),
+		) as $name => $post ) {
+			$id = self::factory()->post->create(
+				$post + array(
+					'post_type'    => 'wp_block',
+					'post_content' => 'Pattern text',
+				)
+			);
+
+			ob_start();
+			the_widget( 'GhostKit_Reusable_Widget', array( 'block' => (string) $id ) );
+
+			if ( str_contains( ob_get_clean(), 'Pattern text' ) ) {
+				$shown[] = $name;
+			}
+		}
+
+		$this->assertSame( array( 'publish' ), $shown );
+	}
+
+	/**
 	 * A pattern that shows the widget it is in is printed once.
 	 */
 	public function test_widget_does_not_show_its_pattern_inside_itself() {
