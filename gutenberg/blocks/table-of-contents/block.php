@@ -100,26 +100,33 @@ class GhostKit_TOC_Block {
 	/**
 	 * Put the blocks of synced patterns in place of the references to them.
 	 *
-	 * Skips what WordPress does not print: hidden blocks, and the patterns `render_block_core_block` leaves out.
+	 * Skips the patterns that `render_block_core_block` does not print, and hidden headings and TOC blocks.
 	 *
-	 * @param array $blocks  blocks array.
-	 * @param array $parents IDs of the patterns around these blocks.
+	 * @param array $blocks    blocks array.
+	 * @param array $parents   IDs of the patterns around these blocks.
+	 * @param bool  $is_hidden whether a block around these blocks is hidden.
 	 *
-	 * @return array blocks array.
+	 * @return array blocks array. The ones inside a hidden block have an `is_hidden` flag.
 	 */
-	private function add_pattern_blocks( $blocks, $parents = array() ) {
+	private function add_pattern_blocks( $blocks, $parents = array(), $is_hidden = false ) {
 		foreach ( $blocks as $k => &$block ) {
-			if ( false === ( $block['attrs']['metadata']['blockVisibility'] ?? null ) ) {
+			$is_block_hidden    = false === ( $block['attrs']['metadata']['blockVisibility'] ?? null );
+			$block['is_hidden'] = $is_hidden;
+
+			if (
+				( $is_block_hidden && 'core/heading' === $block['blockName'] ) ||
+				( ( $is_block_hidden || $is_hidden ) && 'ghostkit/table-of-contents' === $block['blockName'] )
+			) {
 				unset( $blocks[ $k ] );
 			} elseif ( 'core/block' === $block['blockName'] ) {
 				$id      = (int) ( $block['attrs']['ref'] ?? 0 );
 				$pattern = $id && ! in_array( $id, $parents, true ) ? get_post( $id ) : null;
 
 				if ( $pattern && 'wp_block' === $pattern->post_type && 'publish' === $pattern->post_status && ! $pattern->post_password ) {
-					$block['innerBlocks'] = $this->add_pattern_blocks( parse_blocks( $pattern->post_content ), array_merge( $parents, array( $id ) ) );
+					$block['innerBlocks'] = $this->add_pattern_blocks( parse_blocks( $pattern->post_content ), array_merge( $parents, array( $id ) ), $is_block_hidden || $is_hidden );
 				}
 			} elseif ( ! empty( $block['innerBlocks'] ) ) {
-				$block['innerBlocks'] = $this->add_pattern_blocks( $block['innerBlocks'], $parents );
+				$block['innerBlocks'] = $this->add_pattern_blocks( $block['innerBlocks'], $parents, $is_block_hidden || $is_hidden );
 			}
 		}
 
@@ -171,9 +178,10 @@ class GhostKit_TOC_Block {
 					// Only an editor with a TOC gives anchors to headings, and the one of patterns has none.
 					if ( $data['content'] && ( $data['id'] || null !== $overrides ) ) {
 						$headings[] = array(
-							'level'   => $level,
-							'content' => $data['content'],
-							'anchor'  => $data['id'],
+							'level'     => $level,
+							'content'   => $data['content'],
+							'anchor'    => $data['id'],
+							'is_hidden' => ! empty( $block['is_hidden'] ),
 						);
 					}
 				}
@@ -186,9 +194,11 @@ class GhostKit_TOC_Block {
 	/**
 	 * Give an anchor to pattern headings that have none.
 	 *
+	 * WordPress renders the blocks inside a hidden one before it drops them, so a hidden heading takes an anchor too.
+	 *
 	 * @param array $headings headings array.
 	 *
-	 * @return array headings array.
+	 * @return array visible headings.
 	 */
 	private function add_pattern_anchors( $headings ) {
 		$used = array_column( $headings, 'anchor' );
@@ -218,7 +228,14 @@ class GhostKit_TOC_Block {
 			$this->pattern_anchors[ 'H' . $heading['level'] . $slug ][] = $anchor;
 		}
 
-		return array_values( $headings );
+		return array_values(
+			array_filter(
+				$headings,
+				static function ( $heading ) {
+					return ! $heading['is_hidden'];
+				}
+			)
+		);
 	}
 
 	/**

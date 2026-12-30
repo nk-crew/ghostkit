@@ -88,6 +88,26 @@ class GhostKitTocSyncedPatternsTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A link leads to the visible heading of a pattern when a hidden one has the same text.
+	 */
+	public function test_hidden_heading_does_not_take_the_anchor() {
+		$heading = '<!-- wp:heading --><h2 class="wp-block-heading">Plans</h2><!-- /wp:heading -->';
+		$hidden  = '{"metadata":{"blockVisibility":false}}';
+		$group   = '<div class="wp-block-group">' . $heading . self::TOC . '</div><!-- /wp:group -->';
+
+		$anchors = array_keys(
+			$this->toc_links(
+				'<!-- wp:group ' . $hidden . ' -->' . $group
+				. self::TOC
+				. $this->pattern( '<!-- wp:group ' . $hidden . ' -->' . $group . str_replace( 'wp:heading -->', 'wp:heading ' . $hidden . ' -->', $heading ) . $heading )
+			)
+		);
+
+		$this->assertCount( 1, $anchors );
+		$this->assertStringContainsString( ' id="' . $anchors[0] . '"', apply_filters( 'the_content', get_the_content() ) );
+	}
+
+	/**
 	 * Headings of patterns, also nested ones, keep their place among the headings of the post.
 	 */
 	public function test_pattern_headings_are_listed_in_order() {
