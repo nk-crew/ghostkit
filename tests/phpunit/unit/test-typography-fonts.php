@@ -78,6 +78,8 @@ class GhostKitTypographyFontsTest extends WP_UnitTestCase {
 			'semicolon at end'   => array( '16px;', true, '16px' ),
 			'spaces around'      => array( "\n\t 16px ; \r\n", true, '16px' ),
 			'line break inside'  => array( "clamp(1rem,\n\t2vw, 3rem)", true ),
+			'zero and semicolon' => array( '0;', true, '0 ' ),
+			'zero alone'         => array( '0', false ),
 			'only a semicolon'   => array( ' ; ', false ),
 			'missing bracket'    => array( 'calc(1rem + 2vw', false ),
 			'extra bracket'      => array( '1rem)', false ),
