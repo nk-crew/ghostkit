@@ -473,7 +473,7 @@ test.describe('icon picker', () => {
 
 			// As 4.0.3 saved an icon exported from a vector editor.
 			const icon = getSvg(
-				'<metadata>Made in an editor</metadata><style>circle { fill: red }</style><a href="https://example.com/"><circle cx="12" cy="12" r="8"><animate attributeName="r" values="4;8" dur="1s"/></circle></a><image href="data:image/png;base64,AAAA" width="8" height="8"/>'
+				'<metadata>Made in an editor</metadata><style>circle { fill: red }</style><a href="https://example.com/"><circle cx="12" cy="12" r="8"><animate attributeName="r" values="4;8" dur="1s"/></circle></a><image href="data:image/png;base64,AAAA" width="8" height="8"/><use href="https://example.com/sprite.svg#a"/>'
 			);
 			const parseIcon = (markup) =>
 				parse(
@@ -489,7 +489,7 @@ test.describe('icon picker', () => {
 
 			// An icon made of ordinary HTML: a linked icon font, text and an image.
 			const html =
-				'<a href="https://example.com/"><i class="fa fa-star"></i></a> CO<sub>2</sub> <small>x</small> <picture><img src="https://example.com/i.png" alt="" width="8" height="8"></picture>';
+				'<a href="https://example.com/"><i class="fa fa-star"></i></a> CO<sub>2</sub> <small>x</small> <picture><img src="https://example.com/i.png" alt="" width="8" height="8"></picture><h3>Title</h3><ul><li><del>One</del></li></ul>';
 			const htmlBlock = parseIcon(html);
 			const htmlResaved = serialize(htmlBlock);
 
@@ -555,6 +555,9 @@ test.describe('icon picker', () => {
 					valid: block.isValid,
 					validAgain: parse(resaved)[0].isValid,
 					parts: parts(resaved),
+					sprite: read(resaved)
+						.querySelector('use')
+						?.getAttribute('href'),
 				},
 				html: {
 					valid: htmlBlock.isValid,
@@ -569,13 +572,26 @@ test.describe('icon picker', () => {
 		expect(old).toEqual({
 			valid: true,
 			validAgain: true,
-			parts: ['svg', 'style', 'a', 'circle', 'animate', 'image'],
+			parts: ['svg', 'style', 'a', 'circle', 'animate', 'image', 'use'],
+			// The site can have another address than the admin.
+			sprite: 'https://example.com/sprite.svg#a',
 		});
 		// Ordinary text, link and image icons keep all their parts.
 		expect(html).toEqual({
 			valid: true,
 			validAgain: true,
-			parts: ['a', 'i', 'sub', 'small', 'picture', 'img'],
+			parts: [
+				'a',
+				'i',
+				'sub',
+				'small',
+				'picture',
+				'img',
+				'h3',
+				'ul',
+				'li',
+				'del',
+			],
 			hasCo2: true,
 		});
 		// Eight blocks with five values each.
