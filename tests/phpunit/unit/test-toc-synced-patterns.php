@@ -178,6 +178,12 @@ class GhostKitTocSyncedPatternsTest extends WP_UnitTestCase {
 	 * @param array  $links   Anchors in the Table of Contents.
 	 */
 	public function test_unusual_settings( $content, $links ) {
+		// Settings that cannot be read stay in the post only when nothing filters it on save. When the page opens,
+		// newer WordPress replaces them in its own filter, and older versions pass them to the blocks.
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		kses_init();
+		remove_filter( 'the_content', 'apply_block_hooks_to_content_from_post_object', 8 );
+
 		$this->assertSame( $links, array_keys( $this->toc_links( $content . $this->heading( 'last' ) ) ) );
 	}
 
