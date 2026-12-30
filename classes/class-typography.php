@@ -203,6 +203,7 @@ class GhostKit_Typography {
 			return preg_match( '/[\\\\\r\n\f]/', $value ) ? '' : (string) $value;
 		}
 
+		$saved = $value;
 		$depth = 0;
 
 		preg_match_all( '/[();]/', $value, $marks, PREG_OFFSET_CAPTURE );
@@ -232,7 +233,8 @@ class GhostKit_Typography {
 			return '';
 		}
 
-		return $value;
+		// A bare zero counts as no value, and a zero with a semicolon or a space does not.
+		return '0' === $value && $value !== (string) $saved ? '0 ' : $value;
 	}
 
 	/**
