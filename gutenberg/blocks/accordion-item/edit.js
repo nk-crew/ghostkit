@@ -14,6 +14,7 @@ import classnames from 'classnames/dedupe';
 
 import getIcon from '../../utils/get-icon';
 import getUniqueSlug from '../../utils/get-unique-slug';
+import { TITLE_TAGS } from './save';
 
 /**
  * Block Edit Class.
@@ -73,7 +74,7 @@ export default function BlockEdit(props) {
 		[clientId]
 	);
 
-	const TitleTag = titleTag || 'div';
+	const TitleTag = TITLE_TAGS.includes(titleTag) ? titleTag : 'div';
 
 	const blockProps = useBlockProps({
 		className,
