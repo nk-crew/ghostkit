@@ -15,9 +15,9 @@ const anchors = {};
  * @return {string} The text without markup.
  */
 const getTextWithoutMarkup = (text) => {
-	const dummyElement = document.createElement('div');
-	dummyElement.innerHTML = text;
-	return dummyElement.textContent;
+	const template = document.createElement('template');
+	template.innerHTML = text;
+	return template.content.textContent;
 };
 
 /**
