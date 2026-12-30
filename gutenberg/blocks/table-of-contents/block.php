@@ -100,7 +100,7 @@ class GhostKit_TOC_Block {
 	/**
 	 * Put the blocks of synced patterns in place of the references to them.
 	 *
-	 * Skips the patterns that `render_block_core_block` does not print.
+	 * Skips what WordPress does not print: hidden blocks, and the patterns `render_block_core_block` leaves out.
 	 *
 	 * @param array $blocks  blocks array.
 	 * @param array $parents IDs of the patterns around these blocks.
@@ -108,8 +108,10 @@ class GhostKit_TOC_Block {
 	 * @return array blocks array.
 	 */
 	private function add_pattern_blocks( $blocks, $parents = array() ) {
-		foreach ( $blocks as &$block ) {
-			if ( 'core/block' === $block['blockName'] ) {
+		foreach ( $blocks as $k => &$block ) {
+			if ( false === ( $block['attrs']['metadata']['blockVisibility'] ?? null ) ) {
+				unset( $blocks[ $k ] );
+			} elseif ( 'core/block' === $block['blockName'] ) {
 				$id      = (int) ( $block['attrs']['ref'] ?? 0 );
 				$pattern = $id && ! in_array( $id, $parents, true ) ? get_post( $id ) : null;
 

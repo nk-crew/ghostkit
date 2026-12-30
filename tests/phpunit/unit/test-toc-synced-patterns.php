@@ -68,6 +68,26 @@ class GhostKitTocSyncedPatternsTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A block hidden in the editor is not on the page, and neither are the headings in it.
+	 */
+	public function test_hidden_blocks_are_not_listed() {
+		$hidden  = '{"metadata":{"blockVisibility":false}}';
+		$pattern = $this->pattern( $this->heading( 'pattern' ) );
+
+		$this->assertSame(
+			array( 'first', 'phone' ),
+			array_keys(
+				$this->toc_links(
+					self::TOC . $this->heading( 'first' ) . $this->heading( 'heading', $hidden )
+					. '<!-- wp:group ' . $hidden . ' --><div class="wp-block-group">' . $this->heading( 'group' ) . '</div><!-- /wp:group -->'
+					. str_replace( '} /-->', ',' . substr( $hidden, 1 ) . ' /-->', $pattern )
+					. $this->heading( 'phone', '{"metadata":{"blockVisibility":{"viewport":{"mobile":false}}}}' )
+				)
+			)
+		);
+	}
+
+	/**
 	 * Headings of patterns, also nested ones, keep their place among the headings of the post.
 	 */
 	public function test_pattern_headings_are_listed_in_order() {
