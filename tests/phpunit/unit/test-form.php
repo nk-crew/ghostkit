@@ -416,7 +416,33 @@ class GhostKitFormTest extends WP_UnitTestCase {
 			'slashes inside'    => array( '/a//b/', '/a//b/' ),
 			'two slashes'       => array( '//example.org/contact/', '/example.org/contact/' ),
 			'removed character' => array( '/%0a/example.org/', '/example.org/' ),
+			'brackets'          => array( '//[a]/', '/%5Ba%5D/' ),
 		);
+	}
+
+	/**
+	 * Brackets in the page address are text, and a shortcode the author adds to the form works.
+	 */
+	public function test_address_is_not_a_shortcode() {
+		$runs = 0;
+		add_shortcode(
+			'form_test',
+			static function () use ( &$runs ) {
+				++$runs;
+			}
+		);
+
+		$previous               = $_SERVER['REQUEST_URI'];
+		$_SERVER['REQUEST_URI'] = '//[form_test]/';
+		do_shortcode( do_blocks( '<!-- wp:ghostkit/form -->' . self::FIELDS . '<!-- /wp:ghostkit/form -->' ) );
+		$from_address = $runs;
+		do_shortcode( do_blocks( '<!-- wp:ghostkit/form -->' . self::FIELDS . '[form_test]<!-- /wp:ghostkit/form -->' ) );
+		$_SERVER['REQUEST_URI'] = $previous;
+
+		remove_shortcode( 'form_test' );
+
+		$this->assertSame( 0, $from_address );
+		$this->assertSame( 1, $runs );
 	}
 
 	/**

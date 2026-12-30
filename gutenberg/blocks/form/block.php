@@ -234,7 +234,8 @@ class GhostKit_Form_Block {
 		<?php
 
 		// Add `__` prefix to prevent conflict with form id attribute duplicate.
-		wp_nonce_field( 'ghostkit_form', '__' . $form_id );
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		echo $this->encode_brackets( wp_nonce_field( 'ghostkit_form', '__' . $form_id, true, false ) );
 		?>
 		<input type="hidden" name="ghostkit_form_id" value="<?php echo esc_attr( $form_id ); ?>">
 		<?php
@@ -251,13 +252,24 @@ class GhostKit_Form_Block {
 				'method' => 'POST',
 				'name'   => 'ghostkit-form',
 				// An address that starts with two slashes is the address of another site.
-				'action' => preg_replace( '#^/{2,}#', '/', esc_url( $url ) ),
+				'action' => $this->encode_brackets( preg_replace( '#^/{2,}#', '/', esc_url( $url ) ) ),
 				'class'  => $class,
 				'id'     => $form_id,
 			)
 		);
 
 		return sprintf( '<form %1$s>%2$s</form>', $wrapper_attributes, $output );
+	}
+
+	/**
+	 * Encode square brackets of the page address, because WordPress reads shortcodes in the form after it is printed.
+	 *
+	 * @param string $text - text with the address.
+	 *
+	 * @return string
+	 */
+	private function encode_brackets( $text ) {
+		return str_replace( array( '[', ']' ), array( '%5B', '%5D' ), $text );
 	}
 
 	/**
