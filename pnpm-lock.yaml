@@ -194,6 +194,7 @@ overrides:
 
 patchedDependencies:
   gist-simple@2.1.0: b63e099c17e22a1730e5e3104b189d5d34807d29a7b2a8916466547665751a64
+  ivent@0.2.0: ac7651de135f887bc002e263110de0edaad493e6358922addf48ab572ae79536
   lottie-web@5.13.0: 2276291a0ebb3c0ca4bbc9618990bdfe2af636ff6916b41fe1584c8ef4439c51
 
 importers:
@@ -226,7 +227,7 @@ importers:
         version: 0.1.1(react-select@5.10.2(@types/react@19.3.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1))
       ivent:
         specifier: ^0.2.0
-        version: 0.2.0
+        version: 0.2.0(patch_hash=ac7651de135f887bc002e263110de0edaad493e6358922addf48ab572ae79536)
       jarallax:
         specifier: ^3.2.1
         version: 3.2.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -12677,7 +12678,7 @@ snapshots:
       has-symbols: 1.1.0
       set-function-name: 2.0.2
 
-  ivent@0.2.0: {}
+  ivent@0.2.0(patch_hash=ac7651de135f887bc002e263110de0edaad493e6358922addf48ab572ae79536): {}
 
   jackspeak@3.4.3:
     dependencies:

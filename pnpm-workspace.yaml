@@ -32,4 +32,5 @@ minimumReleaseAgeExclude:
 
 patchedDependencies:
   gist-simple@2.1.0: patches/gist-simple@2.1.0.patch
+  ivent@0.2.0: patches/ivent@0.2.0.patch
   lottie-web@5.13.0: patches/lottie-web@5.13.0.patch
