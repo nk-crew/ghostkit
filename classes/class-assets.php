@@ -517,6 +517,10 @@ JS;
 		// Ivent.
 		if ( apply_filters( 'gkt_enqueue_plugin_ivent', true ) ) {
 			self::register_script( 'ivent', 'assets/vendor/ivent/dist/ivent.min' );
+
+			// Browsers show an element with an ID as a global variable, so with the headings "Module" and "Exports"
+			// the libraries take the page for Node.js. A property of `window` goes first.
+			wp_add_inline_script( 'ivent', '["module","exports"].forEach((name)=>{if(!Object.hasOwn(window,name)){window[name]=undefined;}});', 'before' );
 		}
 
 		// Jarallax.
