@@ -8,18 +8,34 @@ const SAVED_HTML_TAGS = new Set([
 	'b',
 	'bdi',
 	'bdo',
+	'blockquote',
 	'br',
 	'cite',
 	'code',
 	'data',
+	'dd',
+	'del',
 	'dfn',
 	'div',
+	'dl',
+	'dt',
 	'em',
 	'figcaption',
 	'figure',
+	'h1',
+	'h2',
+	'h3',
+	'h4',
+	'h5',
+	'h6',
+	'hr',
 	'img',
+	'ins',
 	'kbd',
+	'label',
+	'li',
 	'mark',
+	'ol',
 	'p',
 	'picture',
 	'q',
@@ -32,6 +48,7 @@ const SAVED_HTML_TAGS = new Set([
 	'sup',
 	'time',
 	'u',
+	'ul',
 	'var',
 	'wbr',
 ]);
@@ -86,6 +103,7 @@ const SVG_TAGS = new Set([
 	'fefuncg',
 	'fefuncr',
 	'fegaussianblur',
+	'feimage',
 	'femerge',
 	'femergenode',
 	'femorphology',
@@ -135,10 +153,12 @@ function isAllowedLink(element, value) {
 		case 'a':
 			return isWeb || ['mailto:', 'tel:'].includes(url.protocol);
 		case 'image':
+		case 'feimage':
 			return isWeb || /^data:image\//i.test(link);
 		case 'use':
-			// A sprite file, which browsers load from the same site only.
-			return isWeb && url.origin === window.location.origin;
+			// A sprite file. Browsers load it from the site of the page only, and
+			// that site can have another address than the admin.
+			return isWeb;
 		default:
 			return false;
 	}
