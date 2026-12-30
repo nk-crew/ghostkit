@@ -298,7 +298,8 @@ class GhostKit_Form_Block {
 
 		$attributes = array_merge(
 			$this->default_attrs,
-			$block['attrs']
+			// Null when WordPress cannot read the settings.
+			$block['attrs'] ?? array()
 		);
 
 		$class = 'ghostkit-form';

@@ -208,4 +208,45 @@ class GhostKitTocSyncedPatternsTest extends WP_UnitTestCase {
 		$this->assertSame( array( 'shipping' => 'Shipping' ), $this->toc_links( $content ) );
 		$this->assertMatchesRegularExpression( '#<h2[^>]* id="shipping"[^>]* class="[^"]*pattern|<h2[^>]* class="[^"]*pattern[^>]* id="shipping"#', apply_filters( 'the_content', get_the_content() ) );
 	}
+
+	/**
+	 * The page opens with settings that have another type or that WordPress cannot read.
+	 *
+	 * @dataProvider data_unusual_settings
+	 *
+	 * @param string $content Post content.
+	 * @param array  $links   Anchors in the Table of Contents.
+	 */
+	public function test_unusual_settings( $content, $links ) {
+		// Settings that cannot be read stay in the post only when nothing filters it on save. When the page opens,
+		// newer WordPress replaces them in its own filter, and older versions pass them to the blocks.
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		kses_init();
+		remove_filter( 'the_content', 'apply_block_hooks_to_content_from_post_object', 8 );
+
+		$this->assertSame( $links, array_keys( $this->toc_links( $content . $this->heading( 'last' ) ) ) );
+	}
+
+	/**
+	 * Content with unusual settings.
+	 *
+	 * @return array
+	 */
+	public function data_unusual_settings() {
+		return array(
+			'level as a number'  => array( '<!-- wp:ghostkit/table-of-contents {"allowedHeaders":2} /-->', array() ),
+			'level as text'      => array( '<!-- wp:ghostkit/table-of-contents {"allowedHeaders":"x"} /-->', array() ),
+			'unreadable setting' => array( '<!-- wp:ghostkit/table-of-contents {"title":"a} /-->', array( 'last' ) ),
+			'unreadable form'    => array( self::TOC . '<!-- wp:ghostkit/form {"mailTo":"a} --><!-- wp:ghostkit/form-field-email /--><!-- /wp:ghostkit/form -->', array( 'last' ) ),
+		);
+	}
+
+	/**
+	 * A pattern heading with a name of another type is listed with its own text.
+	 */
+	public function test_pattern_heading_with_unusual_name() {
+		$pattern = $this->pattern( $this->heading( 'inner', '{"metadata":{"name":["a"]}}' ) );
+
+		$this->assertSame( array( 'inner' => 'Text inner' ), $this->toc_links( self::TOC . $pattern ) );
+	}
 }
