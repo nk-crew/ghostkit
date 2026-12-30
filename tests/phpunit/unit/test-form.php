@@ -143,6 +143,26 @@ class GhostKitFormTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Codes work in the texts of the author, and a code inside a sent value is text.
+	 */
+	public function test_mail_reads_codes_of_the_author_only() {
+		$this->submit(
+			array(
+				'field_email' => array( 'value' => 'visitor@example.org' ),
+				'field_text'  => array( 'value' => 'My {all_fields} {field_email}' ),
+			),
+			'<!-- wp:ghostkit/form-field-text {"slug":"field_text"} /-->' . self::FIELDS,
+			array(
+				'mailSubject' => '{field_text}: {field_email}, {field_email}',
+				'mailMessage' => '{field_text}',
+			)
+		);
+
+		$this->assertSame( 'My {all_fields} {field_email}: visitor@example.org, visitor@example.org', $this->mails[0]['subject'] );
+		$this->assertStringContainsString( 'My {all_fields} {field_email}', $this->mails[0]['message'] );
+	}
+
+	/**
 	 * Sent fields the form does not have stay out of the mail, unless a filter adds them.
 	 */
 	public function test_mail_has_only_form_fields() {

@@ -620,6 +620,7 @@ class GhostKit_Form_Block {
 	 */
 	public function template( $template, $is_html = false ) {
 		$all_fields = '';
+		$codes      = array();
 		$sanitize   = static function ( $value ) use ( $is_html ) {
 			$value = sanitize_textarea_field( wp_unslash( $value ) );
 
@@ -649,7 +650,7 @@ class GhostKit_Form_Block {
 					}
 				}
 
-				$template = str_replace( "{{$name}}", $sanitized_val, $template );
+				$codes[ "{{$name}}" ] = $sanitized_val;
 
 				$all_fields .= '
                     <table role="presentation" border="0" cellpadding="0" cellspacing="0" class="field-row"><tbody>
@@ -660,9 +661,10 @@ class GhostKit_Form_Block {
 			}
 		}
 
-		$template = str_replace( '{all_fields}', $all_fields, $template );
+		$codes['{all_fields}'] = $all_fields;
 
-		return $template;
+		// All codes at once, so a code inside a sent value stays text.
+		return strtr( $template, $codes );
 	}
 
 	/**
