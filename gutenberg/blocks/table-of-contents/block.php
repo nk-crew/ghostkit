@@ -160,7 +160,8 @@ class GhostKit_TOC_Block {
 
 					$metadata = $block['attrs']['metadata'] ?? array();
 					$binding  = $metadata['bindings']['content'] ?? $metadata['bindings']['__default'] ?? array();
-					$override = $overrides[ $metadata['name'] ?? '' ]['content'] ?? null;
+					$name     = $metadata['name'] ?? '';
+					$override = is_string( $name ) ? $overrides[ $name ]['content'] ?? null : null;
 
 					if ( is_string( $override ) && 'core/pattern-overrides' === ( $binding['source'] ?? '' ) ) {
 						$data['content'] = wp_strip_all_tags( $override );
@@ -334,11 +335,12 @@ class GhostKit_TOC_Block {
 				array(
 					'allowedHeaders' => array( 2, 3, 4 ),
 				),
-				$toc['attrs']
+				// Null when WordPress cannot read the settings.
+				$toc['attrs'] ?? array()
 			);
 
 			$this->is_toc_exist        = true;
-			$this->toc_allowed_headers = $attrs['allowedHeaders'];
+			$this->toc_allowed_headers = (array) $attrs['allowedHeaders'];
 
 			$this->available_headings = $this->add_pattern_anchors( $this->get_all_headings( $blocks, $this->toc_allowed_headers ) );
 		}
